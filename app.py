@@ -133,7 +133,7 @@ st.markdown(
     f"**{len(accounts):,} London-registered prospects** and ranks them by a "
     f"four-part score. **The weights are yours to argue with** — change them below and the "
     f"list re-orders; narrow the segment in the sidebar. "
-    f"[How it works](https://github.com/K-eet/Portfolio_Projects/tree/main/Ideal%20Customer%20Profile%20project)"
+    "[How it works](https://github.com/K-eet/SiteSignal)"
 )
 st.caption(format_refresh_label(meta))
 
