@@ -131,7 +131,9 @@ This design can support proposing a change if the large 16% vs 4% head-to-head
 gap replicates. It is a large-lift test, not a reliable basis for ruling out
 worthwhile effects: even an eight-point gap can miss the recommendation more
 often than not, and equal low rates usually yield neither a win nor a conclusive
-no-advantage finding. These probabilities are conditional on the scenario, not
+no-advantage finding. The 0.45% figure is the false-proposal rate for the
+4% / 4% / 4% scenario with no unknowns, not a family-wide error rate.
+These probabilities are conditional on the scenario, not
 predictions of how often the deeper-ranked sample will justify a change.
 
 ## Decision rule, in order
@@ -199,7 +201,7 @@ and open at most the first three relevant records, in returned order. Per lookup
 allow one retry only on transport error, timeout (30 seconds per request), HTTP
 block, or missing search capability; do not retry an accessible no-match result.
 For an unavailable lookup after that retry, record both attempts and proceed to
-the first accessible substitute in the order below, with the same limits:
+the first applicable and accessible substitute in the order below, with the same limits:
 
 | Unavailable step | Substitute order |
 |---|---|
@@ -216,6 +218,8 @@ negative or unknown; tell only the label custodian and classify the study
 inconclusive if the full locked packet cannot be completed. Stop on a failed
 session or suspected unblinding and report inconclusive; do not reassign, replace
 or drop accounts, restart with a different sample, or run a partial join.
+The label custodian records the reason for every account affected by a failure
+or stop before any key join, even if no join ultimately takes place.
 
 After dispatch, only label-neutral logistics amendments (for example a return
 file transfer location) are allowed. Date, justify, commit separately, and issue
