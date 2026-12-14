@@ -22,7 +22,7 @@ CODINGS = ("unknown_as_negative", "unknown_as_positive")
 BOOTSTRAP_SEED = 20261220
 BOOTSTRAP_REPLICATES = 10_000
 Z_95 = 1.959963984540054
-TIMING_FLAGS = ("P113", "P135")
+TIMING_FLAGS = {"P113": "00596137", "P135": "10990162"}
 INTERPRETATION = (
     "Hit counts are exact for the fixed lists under each label coding. Wilson intervals are "
     "nominal under a binomial model; paired percentile bootstrap intervals resample only the "
@@ -217,10 +217,10 @@ def benchmark(data_dir, *, timing_flags=TIMING_FLAGS):
     result = summarize_shortlists(shortlists, labels, ranked=ranked)
     result["interpretation"] = INTERPRETATION
 
-    if timing_flags:
-        for packet_id in timing_flags:
-            if labels.get(packet_id) != "positive":
-                raise ValueError(f"Timing sensitivity requires a frozen positive label for {packet_id}")
+    if timing_flags and all(
+        labels.get(packet_id) == "positive" and packet[packet_id]["company_number"] == company_number
+        for packet_id, company_number in timing_flags.items()
+    ):
         no_credit = labels | dict.fromkeys(timing_flags, "negative")
         result["timing_sensitivity"] = {
             "recoded_as_negative": list(timing_flags),

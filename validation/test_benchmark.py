@@ -31,8 +31,8 @@ def inputs(tmp_path, monkeypatch):
 
 def test_benchmark_counts_unknown_bounds_and_respects_rank(inputs):
     directory, _, _ = inputs
-    result = benchmark.benchmark(directory, timing_flags=())
-    assert result == benchmark.benchmark(directory, timing_flags=())
+    result = benchmark.benchmark(directory)
+    assert result == benchmark.benchmark(directory)
     assert result["pool_size"] == 26
     assert result["label_counts"] == {"positive": 2, "negative": 23, "unknown": 1}
     score = result["methods"]["score"]
@@ -59,7 +59,7 @@ def test_timing_sensitivity_keeps_slots_and_frozen_labels(inputs):
     directory, _, _ = inputs
     labels_path = directory / "labels.csv"
     frozen = labels_path.read_bytes()
-    result = benchmark.benchmark(directory, timing_flags=("P001", "P025"))
+    result = benchmark.benchmark(directory, timing_flags={"P001": "00000001", "P025": "00000025"})
     sensitivity = result["timing_sensitivity"]
 
     assert sensitivity["recoded_as_negative"] == ["P001", "P025"]
@@ -73,6 +73,19 @@ def test_timing_sensitivity_keeps_slots_and_frozen_labels(inputs):
     assert recoded["unknown_as_positive"]["hits"] == 1
     assert labels_path.read_bytes() == frozen
     assert "## Timing sensitivity" in benchmark.render_markdown(result)
+
+
+@pytest.mark.parametrize("flag", [
+    {"P001": "99999999"},
+    {"P010": "00000010"},
+    {"P999": "99999999"},
+])
+def test_unmatched_timing_flags_do_not_change_primary_report(inputs, flag):
+    directory, _, _ = inputs
+    result = benchmark.benchmark(directory, timing_flags={"P025": "00000025", **flag})
+
+    assert result == benchmark.benchmark(directory)
+    assert "timing_sensitivity" not in result
 
 
 def test_bootstrap_summary_uses_percentiles_not_extremes():
@@ -91,7 +104,7 @@ def test_key_without_rank_omits_p_at_10(inputs):
     write_csv(directory / "arm_key.csv", ("arm", "packet_id"),
               [(arm, packet_id) for arm, _, packet_id in key_rows])
 
-    result = benchmark.benchmark(directory, timing_flags=())
+    result = benchmark.benchmark(directory)
 
     assert all(set(method) == {"p_at_25"} for method in result["methods"].values())
     assert "P@10" not in benchmark.render_markdown(result)
@@ -138,7 +151,7 @@ def test_header_only_labels_are_incomplete_for_benchmark(inputs):
 
 def test_check_compares_both_files_without_writing(inputs):
     directory, _, _ = inputs
-    result = benchmark.benchmark(directory, timing_flags=())
+    result = benchmark.benchmark(directory)
     with pytest.raises(ValueError, match="Missing or stale results: results.md, results.json"):
         benchmark.publish_results(result, directory, check=True)
     assert not (directory / "results.json").exists()
