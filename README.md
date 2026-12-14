@@ -111,6 +111,13 @@ This is an activity benchmark, not evidence of purchase intent. See the
 See the [protocol](validation/PROTOCOL.md) and [full results](validation/results.md).
 Reproduce the results offline with `python -m validation.benchmark`.
 
+**V3: blocked by design, rerun not launched.** Before generating a packet, the
+design would require a deployed, reviewed gateway; signatures validated on live
+non-study inputs; end-to-end recorder and audited release checks; cleared roles
+and tested access limits; an approved immutable artifact with matching pins; and
+passing evidence in the manifest. See the [closing status](validation/v3/STATUS.md).
+The pilot remains the only ranking result and justifies no scoring change.
+
 ## Two problems I found in the output
 
 **4,401 companies tied at exactly 100.** The first version scored industry, lifecycle and filing
