@@ -9,8 +9,8 @@
   "checks": {
     "fixture_run": {
       "command": "python -m pytest -q",
-      "result": "250 passed in 27.67s",
-      "v3_cases": 31,
+      "result": "254 passed in 29.73s",
+      "v3_cases": 35,
       "input_scope": "synthetic only"
     },
     "benchmark": "Benchmark results match.",
@@ -37,9 +37,9 @@
     "launch.py": "21c04b7b5426366b2182a7acf171cc442474365580820a70d5f29d04ff798c85",
     "launch_fixtures.json": "46ebeae26ef76d0e4fd7fb75a0f807a46e30375cfeba6a0641af94d5add3c534",
     "reconcile.py": "e8d045c6f96dc82379530a00d6121bf00acbe99b6d56bf60e2b1c0d4db184a0d",
-    "recorder.py": "3b3eac26e0abd25e58c1fe5ed9e16653b0b1e1e401400da7a7f571f6b671b451",
+    "recorder.py": "0a19df48c6c0ef0177612d002d4afb9e7923a85ceceec2e2820ba1734fefb877",
     "seal.py": "6e7797e700a81d891e281fa77baf7bb5c29b21f84838e6fc362e461533f79263",
     "source_profiles.json": "4e7a9eb04eb4f581d7fcc55fc9f2935f67065ed2e5fef18dac2ef58d7c92301d",
-    "test_launch_artifact.py": "ab429e6650f9bb21b7692ce558742394aa31c7ce12b7ba1f597a231f56f90ba5"
+    "test_launch_artifact.py": "6c9f20223d9decab16734c599ad703fad50fdd2224de1005e3cda19ad1f19f83"
   }
 }

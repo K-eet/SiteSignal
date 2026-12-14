@@ -208,6 +208,12 @@ def test_council_detail_requires_record_structure(html, expected):
      b'<!-- <section id="planning-application-results"></section> -->', "unrecognized"),
     (b'<script id="planning-application-results" type="application/ld+json">'
      b'{"@type":"SearchResultsPage"}</script>', "unrecognized"),
+    (b'<template><section id="planning-application-results"></section></template>', "unrecognized"),
+    (b'<template><template></template><section id="planning-application-results"></section></template>',
+     "unrecognized"),
+    (b'<template/><section id="planning-application-results"></section>', "unrecognized"),
+    (b'<template><template></template></template><section id="planning-application-results"></section>',
+     "usable"),
     (b'<section id="planning-application-results"></section>', "usable"),
     (b'<section id="planning-application-results">No planning applications found</section>', "empty"),
 ])

@@ -70,10 +70,21 @@ class ElementId(HTMLParser):
         super().__init__()
         self.marker = marker
         self.found = False
+        self.template_depth = 0
 
     def handle_starttag(self, tag, attrs):
-        if tag not in {"script", "style", "template"} and ("id", self.marker) in attrs:
+        if tag == "template":
+            self.template_depth += 1
+        elif not self.template_depth and tag not in {"script", "style"} and ("id", self.marker) in attrs:
             self.found = True
+
+    def handle_endtag(self, tag):
+        if tag == "template" and self.template_depth:
+            self.template_depth -= 1
+
+    def handle_startendtag(self, tag, attrs):
+        # A trailing slash does not close a non-void HTML template.
+        self.handle_starttag(tag, attrs)
 
 
 def classify(profile, response, kind):
