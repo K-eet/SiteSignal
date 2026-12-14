@@ -26,13 +26,16 @@ def build_export(ranked_csv):
     accounts = []
     seen = set()
     with ranked_csv.open(encoding="utf-8", newline="") as stream:
-        rows = csv.DictReader(stream)
-        if not RANKED_FIELDS.issubset(rows.fieldnames or ()):
+        rows = csv.DictReader(stream, strict=True)
+        fields = rows.fieldnames or []
+        if len(fields) != len(set(fields)) or any(not field.strip() for field in fields):
+            raise ValueError("the ranked CSV has duplicate or blank column names")
+        if not RANKED_FIELDS.issubset(fields):
             raise ValueError("the ranked CSV is missing required columns")
         for rank, row in enumerate(rows, start=1):
             try:
-                if any(row[field] is None for field in RANKED_FIELDS):
-                    raise ValueError("incomplete ranked row")
+                if None in row or None in row.values():
+                    raise ValueError("wrong number of cells for the header")
                 number = row["CompanyNumber"].strip().upper()
                 name = row["CompanyName"].strip()
                 score = float(row["Score"])
@@ -85,7 +88,9 @@ def main(argv=None):
         payload = build_export(ranked_csv)
         with atomic_output_path(args.output) as path:
             Path(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    except (OSError, ValueError, csv.Error) as error:
+    except csv.Error as error:
+        parser.exit(1, f"Export failed: malformed ranked CSV: {error}\n")
+    except (OSError, ValueError) as error:
         parser.exit(1, f"Export failed: {error}\n")
 
 

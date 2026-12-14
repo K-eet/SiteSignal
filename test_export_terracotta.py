@@ -88,3 +88,43 @@ def test_export_cannot_overwrite_published_inputs(
         assert alias.is_symlink()
     assert not new_file.exists()
     assert {path: path.read_bytes() for path in originals} == originals
+
+
+@pytest.mark.parametrize(
+    ("header", "row", "error"),
+    [
+        (HEADER, "00000012,Example Ltd,1,93.5,0,extra", "wrong number of cells"),
+        (HEADER, '00000012,"Example"Ltd,1,93.5,0', "malformed ranked CSV"),
+        (
+            HEADER.rstrip() + ",CompanyName\n",
+            "00000012,Example Ltd,1,93.5,0,Duplicate",
+            "duplicate or blank column names",
+        ),
+        (HEADER.rstrip() + ",Notes\n", "00000012,Example Ltd,1,93.5,0", "wrong number of cells"),
+    ],
+    ids=["surplus-cell", "bad-quote", "duplicate-header", "missing-cell"],
+)
+def test_export_rejects_malformed_csv_without_touching_destination(
+    tmp_path, capsys, header, row, error
+):
+    ranked = tmp_path / "top.csv"
+    ranked.write_text(header + row + "\n", encoding="utf-8")
+    output = tmp_path / "export.json"
+    output.write_bytes(b"original export")
+
+    with pytest.raises(SystemExit) as raised:
+        main([str(output), "--ranked-csv", str(ranked)])
+
+    assert raised.value.code == 1
+    assert error in capsys.readouterr().err
+    assert output.read_bytes() == b"original export"
+
+
+def test_export_accepts_quoted_csv_fields_and_additional_named_columns(tmp_path):
+    ranked = tmp_path / "top.csv"
+    ranked.write_text(
+        HEADER.rstrip() + ",Notes\n" + '00000012,"Example, Ltd",1,93.5,0,"a, b"\n',
+        encoding="utf-8",
+    )
+    account, = build_export(ranked)["accounts"]
+    assert account["company_name"] == "Example, Ltd"
