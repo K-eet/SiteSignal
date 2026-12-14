@@ -17,6 +17,7 @@ REQUEST_TIMEOUT = 10
 
 
 def read_request(connection):
+    """Read one JSON frame, terminated by a newline or write-side EOF."""
     deadline = monotonic() + REQUEST_TIMEOUT
     raw = bytearray()
     while len(raw) <= MAX_REQUEST:
@@ -32,7 +33,7 @@ def read_request(connection):
         if delimiter:
             return raw
         if not chunk:
-            raise ValueError("incomplete request")
+            return raw
     raise ValueError("oversized request")
 
 

@@ -248,6 +248,28 @@ def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
             worker.join(timeout=10)
 
 
+@pytest.mark.parametrize(("payload", "expected"), [
+    (b'{"operation":"view","args":["original"]}', {"ok": True, "result": ["view", ["original"]]}),
+    (b'{"operation":"view"', {"ok": False}),
+])
+def test_broker_accepts_complete_json_at_write_side_eof(tmp_path, seal, monkeypatch, payload, expected):
+    path = str(tmp_path / "broker.sock")
+    broker = Broker(seal, {"trace_reviewer": 12345, "label_custodian": 12346})
+    monkeypatch.setattr(broker, "dispatch", lambda _uid, operation, args: [operation, args])
+    with BrokerServer(path, broker) as server, socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(2)
+        worker = Thread(target=server.handle_request)
+        worker.start()
+        try:
+            client.connect(path)
+            client.sendall(payload)
+            client.shutdown(socket.SHUT_WR)
+            with client.makefile("rb") as response:
+                assert json.loads(response.readline()) == expected
+        finally:
+            worker.join(timeout=10)
+
+
 def test_broker_request_deadline_does_not_reset_between_reads(monkeypatch):
     times = iter((0, 0, 6, 11))
     monkeypatch.setattr(broker_module, "monotonic", lambda: next(times))
