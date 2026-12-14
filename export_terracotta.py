@@ -1,0 +1,85 @@
+import argparse
+import csv
+import json
+import re
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+from manifest import atomic_output_path, load_published_generation
+from outreach import first_outreach
+
+SCHEMA_VERSION = 1
+RANKED_FIELDS = {"CompanyNumber", "CompanyName", "Rank", "Score", "MortgagesOutstanding"}
+
+
+def parse_outstanding(value):
+    if not value.strip():
+        return None
+    count = Decimal(value)
+    if not count.is_finite() or count < 0 or count != count.to_integral_value():
+        raise ValueError("outstanding charges must be a non-negative integer")
+    return int(count)
+
+
+def build_export(ranked_csv):
+    accounts = []
+    seen = set()
+    with ranked_csv.open(encoding="utf-8", newline="") as stream:
+        rows = csv.DictReader(stream)
+        if not RANKED_FIELDS.issubset(rows.fieldnames or ()):
+            raise ValueError("the ranked CSV is missing required columns")
+        for rank, row in enumerate(rows, start=1):
+            try:
+                if any(row[field] is None for field in RANKED_FIELDS):
+                    raise ValueError("incomplete ranked row")
+                number = row["CompanyNumber"].strip().upper()
+                name = row["CompanyName"].strip()
+                score = float(row["Score"])
+                if not re.fullmatch(r"[A-Z0-9]{8}", number) or number in seen:
+                    raise ValueError("invalid or duplicate company number")
+                if not name or int(row["Rank"]) != rank or not 0 <= score <= 100:
+                    raise ValueError("invalid company name, rank, or score")
+                outstanding = parse_outstanding(row["MortgagesOutstanding"])
+            except (ValueError, InvalidOperation) as error:
+                raise ValueError(f"CSV row {rows.line_num}: {error}") from error
+
+            account_id = f"companies-house:{number}"
+            subject, body = first_outreach(name, number, outstanding)
+            accounts.append({
+                "id": account_id,
+                "company_number": number,
+                "company_name": name,
+                "rank": rank,
+                "score": score,
+                "draft": {
+                    "id": f"{account_id}:first-outreach",
+                    "status": "draft",
+                    "subject": subject,
+                    "body": body,
+                },
+            })
+            seen.add(number)
+    return {"schema_version": SCHEMA_VERSION, "accounts": accounts}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Export ranked SiteSignal accounts and unsent drafts")
+    parser.add_argument("output", type=Path, help="destination JSON file")
+    parser.add_argument("--ranked-csv", type=Path, help="use this ranked CSV instead of the published generation")
+    args = parser.parse_args(argv)
+    try:
+        ranked_csv = args.ranked_csv
+        if ranked_csv is None:
+            _, paths = load_published_generation()
+            ranked_csv = Path(paths["top_csv"])
+        if args.output.resolve() == ranked_csv.resolve():
+            raise ValueError("output must not overwrite the ranked CSV")
+        payload = build_export(ranked_csv)
+        with atomic_output_path(args.output) as path:
+            Path(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except (OSError, ValueError, csv.Error) as error:
+        parser.exit(1, f"Export failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -179,6 +179,20 @@ in the historical CSV). New exports keep full component precision and explicit r
 - narrow the list by postcode area, activity and age
 - see why any account ranks where it does, and which facts an opening line could use
 
+### Hand off ranked accounts to Terracotta
+
+From the repository root, export the published shortlist and one first-outreach
+draft per legal entity:
+
+```sh
+python export_terracotta.py sitesignal-export.json
+```
+
+The file follows the [versioned handoff format](terracotta-handoff.md). Import it
+with the local intake command in [Terracotta](https://github.com/K-eet/Terracotta#sitesignal-handoff).
+The ranking uses public register records for a hypothetical sales exercise;
+these are not customers, and no email is sent.
+
 ### Rebuilding the ranking from the register
 
 The committed outputs are the no-download path. To rebuild from the live Companies House register
