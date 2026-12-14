@@ -204,6 +204,10 @@ def test_council_detail_requires_record_structure(html, expected):
 
 @pytest.mark.parametrize(("html", "expected"), [
     (b'<script type="application/ld+json">{"@type":"SearchResultsPage"}</script>', "unrecognized"),
+    (b'<script type="application/ld+json">{"@type":"SearchResultsPage"}</script>'
+     b'<!-- <section id="planning-application-results"></section> -->', "unrecognized"),
+    (b'<script id="planning-application-results" type="application/ld+json">'
+     b'{"@type":"SearchResultsPage"}</script>', "unrecognized"),
     (b'<section id="planning-application-results"></section>', "usable"),
     (b'<section id="planning-application-results">No planning applications found</section>', "empty"),
 ])

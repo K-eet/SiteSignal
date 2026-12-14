@@ -7,6 +7,7 @@ import socket
 import ssl
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -64,6 +65,17 @@ class Response:
     body: bytes
 
 
+class ElementId(HTMLParser):
+    def __init__(self, marker):
+        super().__init__()
+        self.marker = marker
+        self.found = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in {"script", "style", "template"} and ("id", self.marker) in attrs:
+            self.found = True
+
+
 def classify(profile, response, kind):
     if response.status in BLOCKED:
         return "block"
@@ -79,9 +91,19 @@ def classify(profile, response, kind):
         return "usable" if any(marker in body for marker in profile["detail_expected"]) else "unrecognized"
     if profile["missing"] and all(marker in body for marker in profile["missing"]):
         return "missing"
+    required_id = profile.get("required_element_id")
+    if required_id:
+        parser = ElementId(required_id)
+        try:
+            parser.feed(body)
+            parser.close()
+        except (AssertionError, ValueError):
+            return "unrecognized"
+        if not parser.found:
+            return "unrecognized"
     if profile["empty"] and all(marker in body for marker in profile["empty"]):
         return "empty"
-    if any(marker in body for marker in profile["expected"]):
+    if required_id or any(marker in body for marker in profile["expected"]):
         return "usable"
     return "unrecognized"
 
