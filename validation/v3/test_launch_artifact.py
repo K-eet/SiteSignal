@@ -1,0 +1,201 @@
+import csv
+import io
+import json
+import socket
+from pathlib import Path
+from threading import Thread
+
+import pytest
+
+from .broker import Broker, BrokerServer
+from .launch import PINNED, ROLES, require_launch, verified_bundle
+from .reconcile import COLUMNS
+from .recorder import PROFILES, SOURCES, Lookup, Recorder, Response, digest
+from .seal import Seal
+
+
+ROOT = Path(__file__).parent
+FIXTURES = json.loads((ROOT / "launch_fixtures.json").read_text())
+ID = "TEST-001"
+COMPANY = "ZZ900001"
+PROMPT = digest((ROOT / "PROMPT.md").read_bytes())
+PROFILES_DIGEST = digest(PROFILES.read_bytes())
+HOSTS = {(ID, "council"): {"register.example"}, (ID, "official"): {"developer.example"}}
+
+
+def body_fixture(name):
+    source, url, body = FIXTURES["bodies"][name]
+    return source, url, body.encode()
+
+
+@pytest.mark.parametrize("case", FIXTURES["acquisition"], ids=lambda case: case["case"])
+def test_acquisition(case):
+    expected_capture = case.get("second", case["first"])
+    source, url, expected_body = body_fixture(expected_capture)
+    step = next(step for step, sources in SOURCES.items() if sources[0] == source)
+    lookup = Lookup(ID, step, source, "search", url)
+    attempts, captures = [], []
+
+    def fetch(actual, timeout):
+        assert actual == url and timeout == 30
+        assert len(captures) == len(attempts)
+        if captures:
+            assert captures[0][0]["retry"]
+        attempts.append(actual)
+        name = case["first"] if len(attempts) == 1 else case["second"]
+        if name == "timeout":
+            raise TimeoutError
+        if name == "transport":
+            raise socket.gaierror
+        return Response(200, "text/html", body_fixture(name)[2])
+
+    recorder = Recorder(fetch, lambda event, body: captures.append((event, body)), HOSTS)
+    result, body = recorder.acquire(lookup, "fixture-session", PROMPT)
+    assert result == case["result"]
+    assert len(attempts) == case["requests"]
+    assert all(event["key"] == lookup.key for event, _ in captures)
+    assert captures[-1][1] == expected_body
+    assert body == (expected_body if result != "unrecognized" else None)
+    if case["case"] == "local parser error":
+        with pytest.raises(ValueError):
+            json.loads(body)
+        with pytest.raises(ValueError, match="already acquired"):
+            recorder.acquire(lookup, "fixture-session", PROMPT)
+        assert len(attempts) == 1
+
+
+@pytest.fixture
+def seal(tmp_path):
+    tmp_path.chmod(0o700)
+    return Seal(tmp_path / "seal.sqlite",
+                {ID: {"company_number": COMPANY, "session": "original-fixture",
+                      "required_chains": [(step, "primary") for step in SOURCES]}},
+                PROMPT, PROFILES_DIGEST)
+
+
+def capture(seal, stage="original", missing=False, extra=False):
+    session = f"{stage}-fixture"
+    for step, fixture in zip(SOURCES, ("web", "council", "index", "official", "officers")):
+        if missing and fixture == "officers":
+            continue
+        source, url, body = body_fixture(fixture)
+        lookup = Lookup(ID, step, source, "search", url)
+        sink = seal.sink(stage, "primary")
+        recorder = Recorder(lambda *_args, **_kw: Response(200, "text/html", body),
+                            sink, HOSTS)
+        recorder.acquire(lookup, session, PROMPT)
+        if extra and fixture == "officers":
+            _, event, original_body = seal._records("attempt", stage)[-1]
+            sink(dict(event, attempt=2), original_body)
+            with pytest.raises(PermissionError):
+                seal.use_body(stage, session, lookup.key, 2)
+        assert seal.use_body(stage, session, lookup.key, 1) == body
+
+
+def submit(seal, stage="original", label="negative", malformed=False):
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(COLUMNS)
+    writer.writerow([ID, "WRONG" if malformed else COMPANY, label,
+                     "https://synthetic.example/evidence" if label == "positive" else "",
+                     "2026-01-02" if label == "positive" else "",
+                     "developer" if label == "positive" else "",
+                     "private outcome text", "fixture sources"])
+    seal.submit(stage, f"{stage}-fixture", buffer.getvalue())
+
+
+@pytest.mark.parametrize("case", ("clean", "unseen_extra", "missing_trace", "malformed_row"))
+def test_trace_matrix_and_no_early_release(seal, case):
+    capture(seal, missing=case == "missing_trace", extra=case == "unseen_extra")
+    submit(seal, malformed=case == "malformed_row")
+    broker = Broker(seal, {"trace_reviewer": 12345, "label_custodian": 12346})
+    view = broker.dispatch(12345, "view", ["original"])
+    assert "private outcome text" not in json.dumps(view)
+    assert "https:" not in json.dumps(view)
+    proposal = broker.dispatch(12345, "proposal", ["original"])
+    assert proposal["outcomes"][ID][0] == FIXTURES["study"][case]
+    for uid, op, args in [(12345, "grant", []), (12346, "view", ["original"]),
+                          (12347, "grant", []), (12346, "grant", [])]:
+        with pytest.raises(PermissionError):
+            broker.dispatch(uid, op, args)
+    with pytest.raises(PermissionError):
+        broker.dispatch(12345, "freeze", ["original", dict(proposal, outcomes={})])
+    original = broker.dispatch(12345, "freeze", ["original", proposal])
+    with pytest.raises(PermissionError):
+        broker.dispatch(12346, "grant", [])
+    if case in {"clean", "unseen_extra"}:
+        final = seal.proposal("repair")
+        assert final["no_repairs"]
+        repair = broker.dispatch(12345, "freeze", ["repair", final])
+        released = broker.dispatch(12346, "grant", [])
+        assert released["rows"][0]["label"] == "negative"
+        assert original["seq"] < repair["seq"] < released["receipt"]["seq"]
+        assert original["stamp"] <= repair["stamp"] <= released["receipt"]["stamp"]
+        assert seal._records("grant", "study")[0][1] == {"original": original, "repair": repair}
+
+
+@pytest.mark.parametrize("case", ("repaired", "failed_repair"))
+def test_one_repair_never_reinstates_original(seal, case):
+    capture(seal, missing=True)
+    submit(seal)
+    seal.freeze("original", seal.proposal("original"))
+    with pytest.raises(PermissionError):
+        seal.assign_repairs({ID: "original-fixture"})
+    seal.assign_repairs({ID: "repair-fixture"})
+    with pytest.raises(PermissionError):
+        seal.assign_repairs({ID: "second-repair"})
+    capture(seal, "repair", missing=case == "failed_repair")
+    submit(seal, "repair", label="positive")
+    seal.freeze("repair", seal.proposal("repair"))
+    row = seal.grant()["rows"][0]
+    assert row["label"] == FIXTURES["study"][case]
+    if case == "failed_repair":
+        assert row["rationale"] == "unresolved protocol deviation"
+
+
+def test_systemic_stop(seal):
+    seal.stop("unbounded access")
+    proposal = seal.proposal("original")
+    assert proposal["stop"] == "unbounded access"
+    seal.freeze("original", proposal)
+    with pytest.raises(PermissionError):
+        seal.grant()
+
+
+def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
+    path = str(tmp_path / "broker.sock")
+    broker = Broker(seal, {"trace_reviewer": 12345, "label_custodian": 12346})
+    with BrokerServer(path, broker) as server:
+        worker = Thread(target=server.handle_request)
+        worker.start()
+        try:
+            with socket.socket(socket.AF_UNIX) as client:
+                client.connect(path)
+                client.sendall(b'{"operation":"grant","args":[]}\n')
+                assert json.loads(client.makefile("rb").readline()) == {"ok": False}
+        finally:
+            worker.join(timeout=10)
+
+
+def test_bundle_pins_and_fail_closed_launch():
+    loaded = {name: (ROOT / name).read_bytes() for name in PINNED}
+    lock = {"pins": {name: digest(data) for name, data in loaded.items()},
+            "approvals": {"preregistration": "fixture review", "launch_artifact": None},
+            "roles": dict.fromkeys(ROLES),
+            "checks": {"fixture_run": "fixture pass", "deployed_boundary_run": None}}
+    assert verified_bundle(lock) == loaded
+    assert digest(loaded["source_profiles.json"]) == Recorder(None, None).loaded_digest
+    with pytest.raises(PermissionError, match="digest mismatch"):
+        verified_bundle(dict(lock, pins=dict(lock["pins"], **{"PROMPT.md": "wrong"})))
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="approvals"):
+        require_launch(lock, loaded, digest(committed), committed)
+    lock["approvals"]["launch_artifact"] = "fixture review"
+    lock["checks"]["deployed_boundary_run"] = "fixture boundary"
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="not recorded"):
+        require_launch(lock, loaded, digest(committed), committed)
+    lock["checks"]["deployed_loaded_versions"] = lock["pins"]
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="clearance"):
+        require_launch(lock, loaded, digest(committed), committed)

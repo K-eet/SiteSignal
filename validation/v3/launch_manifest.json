@@ -1,0 +1,45 @@
+{
+  "state": "blocked",
+  "base_commit": "22d939584833b5a0e287229d2da451c6614e5cb4",
+  "approvals": {
+    "preregistration": "https://github.com/K-eet/SiteSignal/pull/8#pullrequestreview-6328019498",
+    "launch_artifact": null
+  },
+  "runtime": "Python 3.12.16",
+  "checks": {
+    "fixture_run": {
+      "command": "python -m pytest -q",
+      "result": "235 passed in 28.84s",
+      "v3_cases": 16,
+      "input_scope": "synthetic only"
+    },
+    "benchmark": "Benchmark results match.",
+    "fixture_loaded_profile_sha256": "7bb9dcdc2f44d128b94ac34ae75d0919a575d53d5ef07eec4cdf1da74b15ec40",
+    "deployed_loaded_versions": null,
+    "deployed_boundary_run": null
+  },
+  "roles": {
+    "key_custodian": null,
+    "label_custodian": null,
+    "trace_reviewer": null,
+    "archive_holder": null,
+    "original_labellers": null,
+    "repair_labellers": null,
+    "handoffs": null,
+    "gateway_operator": null
+  },
+  "pins": {
+    "LAUNCH_MANIFEST.md": "5daadb238491175bb05e363924cd14613a3b47cbb58387d52c5f8ce59f7d0ee9",
+    "PREREGISTRATION.md": "a78cdc8ed63f1171c52e5dbbf7427a4025754fe519a436ff3e5c66ae965fbf08",
+    "PROMPT.md": "85510a52f67e4bb419ea5ffa985ac98a4028aea59eb917d266fac1df9c592f4c",
+    "__init__.py": "68350ee3c33218c90c9273d8307738b60c85e453b765a726ca38545ea754c283",
+    "broker.py": "5647904e5166430690169f5df6d03deaa4d3add6e0202fc332fab1e349f522d4",
+    "launch.py": "21c04b7b5426366b2182a7acf171cc442474365580820a70d5f29d04ff798c85",
+    "launch_fixtures.json": "46ebeae26ef76d0e4fd7fb75a0f807a46e30375cfeba6a0641af94d5add3c534",
+    "reconcile.py": "2e7ad4b397f5bec9b4c3b476dd5b576a61deca53521552a425a2816488e3ba88",
+    "recorder.py": "8d87853c72bf68f1ced019582bfadc1d851c5667b615effad547d58426678b6c",
+    "seal.py": "436d678bc77a7bdf78f8152a403be0edf3b0197fd116df5d403c79a4a2ec320b",
+    "source_profiles.json": "7bb9dcdc2f44d128b94ac34ae75d0919a575d53d5ef07eec4cdf1da74b15ec40",
+    "test_launch_artifact.py": "e019e199c600f6c738592e03995dabf8c84241bafdd192e3a277c211a5fc5bcd"
+  }
+}

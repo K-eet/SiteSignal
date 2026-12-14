@@ -1,0 +1,132 @@
+"""Single-request acquisition and private, append-before-retry evidence."""
+
+import hashlib
+import json
+import re
+import socket
+import ssl
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+
+PROFILES = Path(__file__).with_name("source_profiles.json")
+BLOCKED = {401, 403, 406, 429}
+ELIGIBLE = {"timeout", "transport", "block", "missing"}
+SOURCES = {
+    "web_planning": ("web", "web_alt"),
+    "council_portals": ("council", "web", "gla", "planning_mirror"),
+    "construction_index": ("index", "web"),
+    "company_website": ("official", "web"),
+    "companies_house_officers": ("officers", "overview"),
+}
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+@dataclass(frozen=True)
+class Lookup:
+    packet_id: str
+    step: str
+    source: str
+    kind: str
+    url: str
+
+    def __post_init__(self):
+        parsed = urlsplit(self.url)
+        if (
+            parsed.scheme != "https" or not parsed.hostname or parsed.fragment
+            or parsed.netloc.lower() != parsed.hostname or parsed.username
+            or self.source not in SOURCES.get(self.step, ())
+            or self.kind not in {"search", "detail"}
+        ):
+            raise ValueError("invalid lookup")
+        canonical = urlunsplit(("https", parsed.hostname, parsed.path or "/",
+                                urlencode(sorted(parse_qsl(parsed.query, keep_blank_values=True))), ""))
+        object.__setattr__(self, "url", canonical)
+
+    @property
+    def key(self):
+        return digest(json.dumps(asdict(self), sort_keys=True).encode())
+
+
+@dataclass(frozen=True)
+class Response:
+    status: int
+    content_type: str
+    body: bytes
+
+
+def classify(profile, response):
+    if response.status in BLOCKED:
+        return "block"
+    if response.status != 200 or response.content_type.split(";")[0].strip().lower() != "text/html":
+        return "unrecognized"
+    try:
+        body = response.body.decode("utf-8")
+    except UnicodeDecodeError:
+        return "unrecognized"
+    if profile["block"] and all(marker in body for marker in profile["block"]):
+        return "block"
+    if profile["missing"] and all(marker in body for marker in profile["missing"]):
+        return "missing"
+    if profile["empty"] and all(marker in body for marker in profile["empty"]):
+        return "empty"
+    if any(marker in body for marker in profile["expected"]):
+        return "usable"
+    return "unrecognized"
+
+
+class Recorder:
+    """The trusted gateway supplies a single-shot transport and a durable sink.
+
+    The transport must enforce the deadline and must not follow redirects,
+    retry, or give the labeller any alternate channel to response contents.
+    """
+
+    def __init__(self, fetch, append, dynamic_hosts=None, profile_path=PROFILES):
+        self.fetch = fetch
+        self.append = append
+        self.dynamic_hosts = dynamic_hosts or {}
+        raw = profile_path.read_bytes()
+        self.profiles = json.loads(raw)
+        self.loaded_digest = digest(raw)
+        self.seen = set()
+
+    def acquire(self, lookup, session, prompt_digest):
+        profile = self.profiles[lookup.source]
+        url = urlsplit(lookup.url)
+        hosts = profile["hosts"] or self.dynamic_hosts.get((lookup.packet_id, lookup.source), ())
+        if url.hostname not in hosts or not re.fullmatch(profile["path"], url.path):
+            raise PermissionError("lookup outside locked research surface")
+        if lookup.key in self.seen:
+            raise ValueError("lookup already acquired")
+        self.seen.add(lookup.key)
+        for number in (1, 2):
+            started = now()
+            response = None
+            try:
+                response = self.fetch(lookup.url, timeout=30)
+                result = classify(profile, response)
+            except TimeoutError:
+                result = "timeout"
+            except (socket.gaierror, ConnectionError, ssl.SSLError):
+                result = "transport"
+            retry = number == 1 and result in ELIGIBLE
+            self.append({
+                "lookup": asdict(lookup), "key": lookup.key, "attempt": number,
+                "session": session, "prompt_digest": prompt_digest,
+                "started": started, "ended": now(), "result": result, "retry": retry,
+                "profile_digest": self.loaded_digest,
+                "status": response.status if response else None,
+                "body_digest": digest(response.body) if response else None,
+            }, response.body if response else None)
+            if not retry:
+                return result, response.body if result in {"usable", "empty"} else None
