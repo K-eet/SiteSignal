@@ -52,8 +52,19 @@ def test_frozen_snapshot_generates_the_preregistered_pool(tmp_path):
         assert len({row["packet_id"] for row in entries}) == top_k
     assert not (tmp_path / "labels.csv").exists()
     preregistration = Path(sample.__file__).with_name("PREREGISTRATION.md").read_text(encoding="utf-8")
-    for path in (DATA_DIR / "packet.csv", tmp_path / "packet.csv", tmp_path / "arm_key.csv"):
-        assert hashlib.sha256(path.read_bytes()).hexdigest() in preregistration
+    pilot_bytes = (DATA_DIR / "packet.csv").read_bytes().replace(b"\r\n", b"\n")
+    payloads = (pilot_bytes, (tmp_path / "packet.csv").read_bytes(), (tmp_path / "arm_key.csv").read_bytes())
+    for payload in payloads:
+        assert hashlib.sha256(payload).hexdigest() in preregistration
+
+
+def test_pilot_exclusion_accepts_checkout_line_endings(tmp_path):
+    reviewed = DATA_DIR / "packet.csv"
+    crlf = tmp_path / "packet.csv"
+    payload = reviewed.read_bytes().replace(b"\r\n", b"\n")
+    crlf.write_bytes(payload.replace(b"\n", b"\r\n"))
+
+    assert sample.pilot_exclusions(crlf) == {row["company_number"] for row in read_rows(reviewed)}
 
 
 def test_pilot_exclusion_rejects_one_account_swap(tmp_path, monkeypatch):

@@ -35,7 +35,7 @@ three companies and SiteSignal shares one with random; commercial substance and
 random do not overlap. Label once per company: **491** unique accounts, assigned
 to ten sessions at roughly the pilot throughput of 50 per session.
 
-The pilot exclusion packet is pinned to its bytes at the
+The pilot exclusion packet is pinned to its LF-normalized bytes at the
 [pilot merge commit](https://github.com/K-eet/SiteSignal/blob/74bb851e3d7cd2f1d08b6d3ec993a9e5a4ddb547/validation/data/packet.csv).
 The sampler verifies the four SHA-256 digests below before writing either output.
 Use Python 3.12 and the reviewed commit to generate the packet and key:
@@ -47,7 +47,7 @@ python -m validation.v2.sample --output-dir /path/to/operator-only-directory
 | Frozen artifact | SHA-256 |
 |---|---|
 | Scored snapshot (compressed) | `a1c87a3b320aa02567822253035a6dd05f34b0b1dbea046789c9773f9ad7ab8f` |
-| Pilot exclusion packet | `387a3493b9d326bdfb560e5842078cb41d56309846b37b6fd6c2327521c21e05` |
+| Pilot exclusion packet (CRLF treated as LF) | `387a3493b9d326bdfb560e5842078cb41d56309846b37b6fd6c2327521c21e05` |
 | V2 packet | `a681fbc3384e8f216a186d18a27c663b50015739247adcf67ea13041319a4710` |
 | V2 arm key | `bb3ed1863fed36d9b12490ce79a7c981b8c511b56da29c430f9580f0c6bdb0cc` |
 

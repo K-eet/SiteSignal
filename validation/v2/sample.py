@@ -32,7 +32,8 @@ def verify_digest(name, payload, expected):
 
 
 def pilot_exclusions(path):
-    payload = verify_digest("Pilot packet", path.read_bytes(), PILOT_PACKET_SHA256)
+    payload = path.read_bytes().replace(b"\r\n", b"\n")
+    verify_digest("Pilot packet", payload, PILOT_PACKET_SHA256)
     return {row["company_number"] for row in csv.DictReader(io.StringIO(payload.decode("utf-8"), newline=""))}
 
 
