@@ -10,7 +10,7 @@ import pytest
 from . import broker as broker_module
 from .broker import Broker, BrokerServer, read_request
 from .launch import PINNED, ROLES, require_launch, verified_bundle
-from .reconcile import COLUMNS
+from .reconcile import COLUMNS, coverage
 from .recorder import PROFILES, SOURCES, Lookup, Recorder, Response, digest
 from .seal import Seal
 
@@ -174,6 +174,17 @@ def test_return_cannot_credit_a_body_first_delivered_later(seal):
     assert seal.proposal("original")["outcomes"][ID] == [
         "tier2", "missing first usable body consumption",
     ]
+
+
+def test_web_substitute_requires_exhausted_primary_search():
+    groups = {(step, "primary"): [
+        {"source": sources[0], "attempts": [{"result": "usable"}], "matches": 0, "opened": 0},
+    ] for step, sources in SOURCES.items()}
+    web = groups[("web_planning", "primary")]
+    web[0]["source"] = "web_alt"
+    assert not coverage(groups)
+    web.insert(0, {"source": "web", "attempts": [{"result": "timeout"}, {"result": "block"}]})
+    assert coverage(groups)
 
 
 def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):

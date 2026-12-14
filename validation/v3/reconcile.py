@@ -98,6 +98,8 @@ def coverage(groups):
             return False
         sources = SOURCES[step]
         positions = [sources.index(g["source"]) for g in lookups]
+        if step == "web_planning" and positions[0] != 0:
+            return False
         if positions != sorted(set(positions)) or not lookups[-1]["attempts"]:
             return False
         for item in lookups[:-1]:
