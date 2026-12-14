@@ -55,9 +55,11 @@ Use lowercase `positive`, `negative`, or `unknown`; dates are ISO `YYYY-MM-DD`. 
 
 Council portals often blocked requests (HTTP 403 or 406, or timeouts) or lacked applicant search. The Construction Index returned HTTP 403 to direct requests. When a source is inaccessible, record it as unavailable in `searched_sources` and complete the step with accessible substitutes: the GLA Planning London Datahub, a domain-restricted web search of the council's site or `site:theconstructionindex.co.uk`, or public planning-register mirrors. Record the substitutes and their outcomes, then assign `positive` or `negative` from the completed searches. Use `unknown` only for identity ambiguity, never for an unfinished search.
 
-This amendment was issued to all labellers mid-labelling, before any join to the arm key. It replaces the earlier rule to leave an account pending when a source was inaccessible.
+The reported procedure issued this amendment to all labellers mid-labelling, before any join to the arm key. It replaces the earlier rule to leave an account pending when a source was inaccessible.
 
 ## Planned reporting and limits
+
+Once labels are frozen, run `python -m validation.benchmark` from the repo root to write `validation/results.md` and `validation/results.json` offline. Commit both files. CI runs the validation tests and uses `python -m validation.benchmark --check` to verify the committed files byte for byte. Missing or incomplete labels and missing or stale result files all fail the check.
 
 The primary measure is hits/25 for each published shortlist. Report the observed-evidence rate with unknowns counted as negative and the upper bound with unknowns counted as positive; report unknown counts and 95% Wilson intervals for the two codings. Report paired 95% bootstrap intervals for score-minus-baseline differences over labelled pool accounts: resample accounts jointly, carrying all their arm memberships, and recompute each arm's share within each replicate under both unknown codings. Record the bootstrap seed and replicate count. These intervals are conditional on this small pool and label process; the frozen lists' bounds are descriptive and do not imply generalization.
 
