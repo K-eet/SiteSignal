@@ -7,7 +7,8 @@ from threading import Thread
 
 import pytest
 
-from .broker import Broker, BrokerServer
+from . import broker as broker_module
+from .broker import Broker, BrokerServer, read_request
 from .launch import PINNED, ROLES, require_launch, verified_bundle
 from .reconcile import COLUMNS
 from .recorder import PROFILES, SOURCES, Lookup, Recorder, Response, digest
@@ -175,6 +176,23 @@ def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
                 assert json.loads(client.makefile("rb").readline()) == {"ok": False}
         finally:
             worker.join(timeout=10)
+
+
+def test_broker_request_deadline_does_not_reset_between_reads(monkeypatch):
+    times = iter((0, 0, 6, 11))
+    monkeypatch.setattr(broker_module, "monotonic", lambda: next(times))
+    timeouts = []
+
+    class PartialRequest:
+        def settimeout(self, timeout):
+            timeouts.append(timeout)
+
+        def recv(self, _size):
+            return b"x"
+
+    with pytest.raises(TimeoutError, match="deadline"):
+        read_request(PartialRequest())
+    assert timeouts == [10, 4]
 
 
 def test_bundle_pins_and_fail_closed_launch():

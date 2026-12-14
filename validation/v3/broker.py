@@ -5,6 +5,7 @@ import os
 import socket
 import socketserver
 import struct
+from time import monotonic
 
 
 OPERATIONS = {
@@ -12,6 +13,27 @@ OPERATIONS = {
     "label_custodian": {"grant"},
 }
 MAX_REQUEST = 1024 * 1024
+REQUEST_TIMEOUT = 10
+
+
+def read_request(connection):
+    deadline = monotonic() + REQUEST_TIMEOUT
+    raw = bytearray()
+    while len(raw) <= MAX_REQUEST:
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise TimeoutError("request deadline exceeded")
+        connection.settimeout(remaining)
+        chunk = connection.recv(min(8192, MAX_REQUEST + 1 - len(raw)))
+        line, delimiter, _ = chunk.partition(b"\n")
+        raw.extend(line)
+        if len(raw) > MAX_REQUEST:
+            break
+        if delimiter:
+            return raw
+        if not chunk:
+            raise ValueError("incomplete request")
+    raise ValueError("oversized request")
 
 
 class Broker:
@@ -37,20 +59,21 @@ class Broker:
 
 class BrokerHandler(socketserver.StreamRequestHandler):
     def handle(self):
-        self.request.settimeout(10)
+        self.request.settimeout(REQUEST_TIMEOUT)
         credentials = self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
         _, uid, _ = struct.unpack("3i", credentials)
         try:
-            raw = self.rfile.readline(MAX_REQUEST + 1)
-            if len(raw) > MAX_REQUEST:
-                raise ValueError("oversized request")
-            request = json.loads(raw)
+            request = json.loads(read_request(self.request))
             if set(request) != {"operation", "args"} or not isinstance(request["args"], list):
                 raise ValueError("invalid request")
             response = {"ok": True, "result": self.server.broker.dispatch(uid, **request)}
         except (PermissionError, ValueError, TypeError, OSError):
             response = {"ok": False}
-        self.wfile.write(json.dumps(response).encode() + b"\n")
+        try:
+            self.request.settimeout(REQUEST_TIMEOUT)
+            self.wfile.write(json.dumps(response).encode() + b"\n")
+        except OSError:
+            return
 
 
 class BrokerServer(socketserver.UnixStreamServer):
