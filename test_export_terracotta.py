@@ -36,7 +36,9 @@ def test_ids_survive_changes_in_rank_score_and_name(tmp_path):
     assert updated["draft"]["id"] == original["draft"]["id"]
 
 
-@pytest.mark.parametrize("destination", ["manifest", "mirror", "generation"])
+@pytest.mark.parametrize(
+    "destination", ["manifest", "mirror", "generation", "chart", "generation_chart", "new_file"]
+)
 @pytest.mark.parametrize("use_custom_csv", [False, True])
 def test_export_cannot_overwrite_published_inputs(
     tmp_path, monkeypatch, capsys, destination, use_custom_csv
@@ -45,16 +47,31 @@ def test_export_cannot_overwrite_published_inputs(
     manifest = Path(config.MANIFEST_PATH)
     mirror = Path(config.TOP_CSV)
     generation = manifest.parent / "generations" / "test" / mirror.name
+    chart = Path(config.CHART_PNG)
+    generation_chart = generation.with_name(chart.name)
     generation.parent.mkdir(parents=True)
     manifest.write_text(
-        json.dumps({"artifacts": {"top_csv": {"path": str(generation.relative_to(manifest.parent))}}}),
+        json.dumps({"artifacts": {
+            "top_csv": {"path": str(generation.relative_to(manifest.parent))},
+            "chart_png": {"path": str(generation_chart.relative_to(manifest.parent))},
+        }}),
         encoding="utf-8",
     )
     ranked_rows = HEADER + "00000012,Example Ltd,1,93.5,1\n"
     mirror.write_text(ranked_rows, encoding="utf-8")
     generation.write_text(ranked_rows, encoding="utf-8")
-    published = {"manifest": manifest, "mirror": mirror, "generation": generation}
-    originals = {path: path.read_bytes() for path in published.values()}
+    chart.write_bytes(b"published chart")
+    generation_chart.write_bytes(b"published generation chart")
+    new_file = generation.parent / "new-export.json"
+    published = {
+        "manifest": manifest,
+        "mirror": mirror,
+        "generation": generation,
+        "chart": chart,
+        "generation_chart": generation_chart,
+        "new_file": new_file,
+    }
+    originals = {path: path.read_bytes() for path in published.values() if path.exists()}
     args = [str(published[destination])]
     if use_custom_csv:
         alias = tmp_path / "output.json"
@@ -69,4 +86,5 @@ def test_export_cannot_overwrite_published_inputs(
     assert "output must not overwrite" in capsys.readouterr().err
     if use_custom_csv:
         assert alias.is_symlink()
-    assert {path: path.read_bytes() for path in published.values()} == originals
+    assert not new_file.exists()
+    assert {path: path.read_bytes() for path in originals} == originals
