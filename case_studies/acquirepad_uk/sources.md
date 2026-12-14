@@ -235,7 +235,7 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 | Evidence | Score | Sources |
 |---|---|---|
 | Segment | 2 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
-| Size | 1 | [konii.de](https://www.konii.de/news/sparkassenkunden-investieren-weiter-in-offene-immobilienfonds-der-deka/) |
+| Size | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/ecomaXL/files/Acquisition_Profiles_Deka_Immobilien_2025.pdf), [deka-immobilien.de](https://www.deka-immobilien.de/en/about-us/) |
 | UK deal flow | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
 | Operating breadth | 2 | [deka-immobilien.de](https://www.deka-immobilien.de/en/about-us/deka-immobilien-investment-en/), [konii.de](https://www.konii.de/?p=138455) |
 | Trigger: event | 0 | unverified |
@@ -440,7 +440,7 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 | Trigger: data hire | 0 | unverified |
 | Warm path | 0 | unverified |
 
-### 25. Tristan Capital Partners (31.7)
+### 25. Tristan Capital Partners (26.7)
 
 - **Fit assessment:** Its managed fund and Greycoat sold Stirling Square in London's West End in July 2026.
 - **Recorded trigger:** No qualifying trigger found
@@ -450,7 +450,7 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 | Segment | 2 | [realassets.ipe.com](https://realassets.ipe.com/news/tristan-capital-acquires-108m-uk-logistics-portfolio-for-core-plus-fund/10049610.article) |
 | Size | 3 | [pitchbook.com](https://pitchbook.com/profiles/company/54613-36) |
 | UK deal flow | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
-| Operating breadth | 1 | [propertyweek.com](https://www.propertyweek.com/news/clarion-partners-europe-snaps-up-logistics-portfolio-for-80m) |
+| Operating breadth | 0 | unverified |
 | Trigger: event | 0 | unverified |
 | Trigger: active capital | 0 | unverified |
 | Trigger: data hire | 0 | unverified |
