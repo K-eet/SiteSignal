@@ -1,5 +1,7 @@
 import csv
+import hashlib
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -28,12 +30,12 @@ def test_select_shortlists_preserves_full_tie_order_then_excludes():
     assert arms == sample.select_shortlists(rows, {"1", "3"}, 3)
 
 
-@pytest.mark.parametrize(("top_k", "unique_count"), [(165, 491), (150, 447)])
-def test_frozen_snapshot_generates_the_preregistered_pool(tmp_path, top_k, unique_count):
+def test_frozen_snapshot_generates_the_preregistered_pool(tmp_path):
     if not SNAPSHOT.is_file():
         pytest.skip("Pinned generation no longer retained; see validation/PROTOCOL.md")
 
-    assert sample.generate(SNAPSHOT, tmp_path, top_k) == unique_count
+    top_k, unique_count = 165, 491
+    assert sample.generate(SNAPSHOT, tmp_path) == unique_count
     packet = read_rows(tmp_path / "packet.csv")
     arm_key = read_rows(tmp_path / "arm_key.csv")
     pilot = {row["company_number"] for row in read_rows(DATA_DIR / "packet.csv")}
@@ -49,3 +51,28 @@ def test_frozen_snapshot_generates_the_preregistered_pool(tmp_path, top_k, uniqu
         assert [int(row["rank"]) for row in entries] == list(range(1, top_k + 1))
         assert len({row["packet_id"] for row in entries}) == top_k
     assert not (tmp_path / "labels.csv").exists()
+    preregistration = Path(sample.__file__).with_name("PREREGISTRATION.md").read_text(encoding="utf-8")
+    for path in (DATA_DIR / "packet.csv", tmp_path / "packet.csv", tmp_path / "arm_key.csv"):
+        assert hashlib.sha256(path.read_bytes()).hexdigest() in preregistration
+
+
+def test_pilot_exclusion_rejects_one_account_swap(tmp_path, monkeypatch):
+    if not SNAPSHOT.is_file():
+        pytest.skip("Pinned generation no longer retained; see validation/PROTOCOL.md")
+    reviewed = DATA_DIR / "packet.csv"
+    pilot = read_rows(reviewed)
+    excluded = {row["company_number"] for row in pilot}
+    replacement = next(
+        row["CompanyNumber"] for row in sample.read_snapshot(SNAPSHOT)
+        if row["CompanyNumber"] not in excluded
+    )
+    changed = tmp_path / "packet.csv"
+    changed.write_bytes(reviewed.read_bytes().replace(
+        pilot[0]["company_number"].encode(), replacement.encode(), 1
+    ))
+    assert len({row["company_number"] for row in read_rows(changed)}) == 149
+    monkeypatch.setattr(sample, "DATA_DIR", tmp_path)
+
+    with pytest.raises(ValueError, match="Pilot packet: SHA-256 mismatch"):
+        sample.generate(SNAPSHOT, tmp_path / "output")
+    assert not (tmp_path / "output").exists()

@@ -1,26 +1,25 @@
 # SiteSignal fresh-account validation: preregistration
 
-No labels may be collected until an independent reviewer has reviewed this plan. No
+Do not dispatch packets or collect labels until an independent reviewer has approved this plan. No
 scoring changes are part of this study.
 
 ## Question and frozen sample
 
-**Hypothesis:** SiteSignal and/or the commercial-substance component alone enrich
-their call lists for publicly evidenced UK development activity relative to the
-eligible population's uniform random baseline. Test equality of evidenced-hit rates
-in two two-sided confirmatory contrasts: **SiteSignal minus random** and
-**commercial substance minus random** (family-wise α=.05, Bonferroni α=.025 each).
-Only positive differences support lift. **Commercial substance minus SiteSignal**
-is an exploratory direct comparison, not a third confirmatory test.
+**Hypotheses:** Commercial substance alone may identify more accounts with public
+evidence of UK development activity than SiteSignal, and SiteSignal may identify more
+than uniform random. Test equality of evidenced-hit rates in two two-sided
+confirmatory contrasts: **H1, commercial substance minus SiteSignal** (the
+scoring-change question), and **H2, SiteSignal minus random** (family-wise α=.05,
+Bonferroni α=.025 each). Only positive differences support lift.
+**Commercial substance minus random** is exploratory and cannot trigger a scoring change.
 
 Use the same [SHA-256-pinned 2026-12-13 scored snapshot](../PROTOCOL.md#freeze-and-sample)
 and its account representatives. Remove every company number in the
 [149-account pilot packet](../data/packet.csv), irrespective of its label, leaving
 137,185 eligible accounts. Take the first **165 eligible accounts** from each
-ranked order and 165 from the seeded uniform draw without replacement. If capacity
-is insufficient for 165, record the **K=150** fallback in a commit before issuing
-any packets or starting labelling; use that K for all arms, denominators, and
-decisions. Do not switch K based on interim results or label availability.
+ranked order and 165 from the seeded uniform draw without replacement. **K=165 is
+fixed**, with no fallback, rerolls, interim switching, or account replacements.
+If capacity is insufficient, do not dispatch.
 
 | Arm or step | Locked rule | Seed |
 |---|---|---:|
@@ -33,24 +32,29 @@ The commercial-substance K=165 cutoff lies in a **317-account tie** in the
 eligible frame (value 0.935). The fixed shuffle, not company number or SiteSignal
 rank, breaks it; results are for this one tie draw. At K=165 the ranked arms share
 three companies and SiteSignal shares one with random; commercial substance and
-random do not overlap. Label once per company: **491** unique accounts (about ten
-sessions at the pilot throughput of 50 per session), or **447** at K=150 (about
-nine sessions).
+random do not overlap. Label once per company: **491** unique accounts, assigned
+to ten sessions at roughly the pilot throughput of 50 per session.
 
-After review, generate the identity-only packet and separate arm key:
+The pilot exclusion packet is pinned to its bytes at the
+[pilot merge commit](https://github.com/K-eet/SiteSignal/blob/74bb851e3d7cd2f1d08b6d3ec993a9e5a4ddb547/validation/data/packet.csv).
+The sampler verifies the four SHA-256 digests below before writing either output.
+Use Python 3.12 and the reviewed commit to generate the packet and key:
 
 ```sh
 python -m validation.v2.sample --output-dir /path/to/operator-only-directory
 ```
 
-Use `--top-k 150` only for the recorded fallback. Keep the key with the evaluation
-operator; send labellers only separately shuffled-packet slices and the rubric,
-not the output directory, key, score data, repository, or arm membership.
+| Frozen artifact | SHA-256 |
+|---|---|
+| Scored snapshot (compressed) | `a1c87a3b320aa02567822253035a6dd05f34b0b1dbea046789c9773f9ad7ab8f` |
+| Pilot exclusion packet | `387a3493b9d326bdfb560e5842078cb41d56309846b37b6fd6c2327521c21e05` |
+| V2 packet | `a681fbc3384e8f216a186d18a27c663b50015739247adcf67ea13041319a4710` |
+| V2 arm key | `bb3ed1863fed36d9b12490ce79a7c981b8c511b56da29c430f9580f0c6bdb0cc` |
 
 ## Endpoint and analysis
 
-Primary metric: **verified publicly evidenced hits ÷ 165 per arm** (÷150 at the
-locked fallback), with unknowns counted as no verified hit. Report the label
+Primary metric: **verified publicly evidenced hits ÷ 165 per arm**,
+with unknowns counted as no verified hit. Report the label
 counts, the lower and upper observed precision bounds (unknown-as-no-hit and
 unknown-as-hit), and differences in percentage points. For each contrast also
 report label-ambiguity bounds: cancel shared accounts and allocate unknowns in the
@@ -63,9 +67,9 @@ intervals: take 98.75% two-sided Clopper–Pearson intervals for each exclusive-
 rate, subtract opposing endpoints, then scale by the fraction of the original
 arm that is exclusive. Bonferroni yields at least nominal 95% simultaneous
 coverage for the two primary differences under the binomial model, without
-requiring independence between the two contrasts sharing the random arm. Report
-the direct head-to-head as exploratory using the same shared-account cancellation
-and label-ambiguity bounds. Inference assumes independent account outcomes within
+requiring independence between contrasts. Report commercial substance minus
+random descriptively with the same shared-account cancellation and
+label-ambiguity bounds. Inference assumes independent account outcomes within
 the distinct exclusive sets and is model-based; the realized hit counts for these
 fixed lists and labels are exact. Neither accounts for search or label errors.
 
@@ -82,11 +86,11 @@ the fresh random draw are unknown.
 |---|---:|---:|---:|
 | SiteSignal vs random | 8% vs 4% | 553 | 669 |
 | SiteSignal vs random | 12% vs 4% | 180 | 218 |
-| Commercial substance vs random | 12% vs 4% | 180 | 218 |
-| Commercial substance vs random | 16% vs 4% | 97 | 118 |
-| Commercial substance vs random | 20% vs 4% | 64 | 78 |
-| Commercial substance vs SiteSignal (exploratory) | 16% vs 4% | 96 | 117 |
-| Commercial substance vs SiteSignal (exploratory) | 16% vs 8% | 256 | 310 |
+| Commercial substance vs random (exploratory) | 12% vs 4% | 180 | 218 |
+| Commercial substance vs random (exploratory) | 16% vs 4% | 97 | 118 |
+| Commercial substance vs random (exploratory) | 20% vs 4% | 64 | 78 |
+| Commercial substance vs SiteSignal | 16% vs 4% | 97 | 117 |
+| Commercial substance vs SiteSignal | 16% vs 8% | 256 | 310 |
 
 The table uses the two-proportion normal approximation for 80% power and rounds
 up. The head-to-head illustration conditions on the observed 3/165 overlap
@@ -100,29 +104,56 @@ difference, not for clearing the full decision rule below. The feasible sample
 can detect a large lift, but cannot reliably settle modest differences or
 demonstrate equivalence.
 
+### Decision-level operating characteristics
+
+Run `python -m validation.v2.power` with Python 3.12 to reproduce the table:
+100,000 Monte Carlo draws per row, seed 20261223. Draw independent outcomes per
+distinct account and reuse the same outcome wherever that account appears. The
+inputs are marginal verified-hit rates, with a 4% hit rate assumed on shared
+accounts. The second panel assumes a separate 2% probability of an unknown label
+in every account group. Both panels assume a completed, uncompromised labelling
+process and no other label error. Rows may not sum to 100% due to rounding.
+
+| SiteSignal / random / commercial | Unknown | Scoring change justified | Further validation | No advantage | Inconclusive |
+|---|---:|---:|---:|---:|---:|
+| 4% / 4% / 4% | 0% | 0.45% | 0.49% | 0.12% | 98.94% |
+| 4% / 4% / 16% | 0% | 91.94% | 0.25% | 0.00% | 7.80% |
+| 4% / 4% / 12% | 0% | 62.23% | 0.47% | 0.00% | 37.30% |
+| 8% / 4% / 16% | 0% | 44.44% | 14.13% | 0.00% | 41.43% |
+| 12% / 4% / 12% | 0% | 0.81% | 61.94% | 0.00% | 37.26% |
+| 4% / 4% / 4% | 2% | 0.10% | 0.86% | 0.00% | 99.04% |
+| 4% / 4% / 16% | 2% | 89.79% | 2.10% | 0.00% | 8.12% |
+| 4% / 4% / 12% | 2% | 55.40% | 7.32% | 0.00% | 37.29% |
+| 8% / 4% / 16% | 2% | 43.29% | 15.32% | 0.00% | 41.39% |
+| 12% / 4% / 12% | 2% | 0.74% | 61.82% | 0.00% | 37.44% |
+
+This design can support proposing a change if the large 16% vs 4% head-to-head
+gap replicates. It is a large-lift test, not a reliable basis for ruling out
+worthwhile effects: even an eight-point gap can miss the recommendation more
+often than not, and equal low rates usually yield neither a win nor a conclusive
+no-advantage finding. These probabilities are conditional on the scenario, not
+predictions of how often the deeper-ranked sample will justify a change.
+
 ## Decision rule, in order
 
 Set a practical lift threshold of **+5 percentage points**. A *material
 confirmatory win* is a positive primary difference of at least +5 points with
 two-sided Fisher p ≤ .025.
 
-1. **Scoring change justified:** Commercial substance has a material confirmatory
-   win; the lower simultaneous bound for commercial substance minus random less
-   the upper simultaneous bound for SiteSignal minus random is at least +5
-   points; and the worst-case unknown allocations still leave commercial
-   substance at least +5 points ahead of both random and SiteSignal. The
-   simultaneous bounds imply a material head-to-head difference without treating
-   the exploratory comparison as a third confirmatory test. Recommend proposing
-   a separately reviewed scoring change for this activity endpoint, not making
-   the change in this study or claiming a deployment benefit.
+1. **Scoring change justified:** H1 rejects in commercial substance's favor and
+   its worst-case observed lead over SiteSignal is at least +5 points (count
+   SiteSignal-only unknowns as hits and commercial-substance-only unknowns as
+   no hits; shared accounts cancel). Only justify **proposing** a scoring change
+   to be tested on a later fresh sample or snapshot. Do not ship, retune, or claim
+   a deployment benefit on this evidence.
 2. **Further validation:** At least one material confirmatory win, but the
    preceding gate is not met. Keep scoring unchanged and recommend independent
    replication of the promising comparison. **Commercial substance beating
    random alone does not justify replacing the score.**
-3. **No advantage:** Both primary contrasts' adjusted upper interval bounds and
-   best-case unknown-allocation differences are below +5 points. Report no
-   practical advantage at the prespecified threshold on this evaluation, not
-   identical performance.
+3. **No advantage:** For both primary contrasts, recompute the adjusted upper
+   interval bound under the best-case unknown allocation for the first arm. If
+   both upper bounds are below +5 points, report no practical advantage in
+   either prespecified direction on this evaluation, not identical performance.
 4. **Inconclusive:** Otherwise, or if labels cannot be completed under the locked
    protocol. **Inconclusive does not mean equivalent.** Do not retune scoring.
 
@@ -137,15 +168,60 @@ qualifying event. A negative means no qualifying evidence was found in completed
 protocol searches, not inactivity. Unknown means unresolved identity, not an
 unfinished search.
 
-Use AI labellers blind to rankings, scores, and arms via the identity-only handoff.
-Disclose AI labelling and lack of human adjudication. Call handoff, isolation, and
-operator chronology **reported** unless independently verifiable from the repo.
-Validate labels against the identity packet only, then commit the complete labels
-alone before any label-to-arm or label-to-score join. Do not change the protocol
-after labelling begins except through a dated amendment issued to all labellers
-before any join and committed separately with the reason and affected scope.
-An operational amendment cannot change K, ranks, seeds, endpoints, contrast
-family, or decision thresholds; disclose any amendment in the result.
+### Custody and dispatch
+
+- The **coordinating session** is the key custodian. It generates and retains the
+  arm key but cannot receive interim labels, coverage notes, or per-slice counts.
+  A separate **label custodian** receives the returns and validates schema,
+  completeness and company-number matches against only the packet, not the key.
+  That custodian consolidates and commits the complete labels alone. The key
+  custodian may read the labels and join the key only after the freeze commit.
+- Before dispatch, commit a manifest recording the approved commit and Python
+  version, K and the four digests above, and the exact prompt and slice assignments
+  (session identifiers and packet-ID ranges, no key). Use the reviewed pilot
+  rubric and substitutions verbatim from that commit, followed by these locked
+  V2 labelling instructions. Retain the exact sent prompts and delivered slices.
+  Assign sessions 1–9 consecutive 49-row slices in existing packet order
+  (P001–P049 through P393–P441); assign P442–P491 to session 10.
+- Give each AI labeller only its slice and prompt. Allow public web research
+  under the rubric; forbid opening the repository, scored snapshot, key, other
+  slices, or other sessions, and forbid sharing results between sessions.
+  Disclose AI labelling and lack of human adjudication. The public inputs can
+  reconstruct the key and Git cannot exclude a private join: describe the
+  dispatch, isolation, and pre-join chronology as **reported** unless verifiable
+  from repository artifacts.
+
+### Locked search effort and stop rules
+
+Follow all five pilot search steps for each account, even if a positive is found
+early. For each required lookup, inspect at most the first ten returned matches
+and open at most the first three relevant records, in returned order. Per lookup,
+allow one retry only on transport error, timeout (30 seconds per request), HTTP
+block, or missing search capability; do not retry an accessible no-match result.
+For an unavailable lookup after that retry, record both attempts and proceed to
+the first accessible substitute in the order below, with the same limits:
+
+| Unavailable step | Substitute order |
+|---|---|
+| Legal-name web planning search | Alternate public web search using the same query |
+| Council portal | Official-domain search, GLA Planning London Datahub, public planning-register mirror |
+| Construction Index | `site:theconstructionindex.co.uk` search |
+| Direct company website search | Public web search restricted to the identified official domain, or legal-name official-project search if the domain is unknown |
+| Companies House officers | Public Companies House company overview for identity only |
+
+An accessible search with zero relevant matches completes its lookup. Stop when
+all required steps are completed or the applicable sources and retries are
+exhausted. If a required step cannot be completed, do not assign a placeholder
+negative or unknown; tell only the label custodian and classify the study
+inconclusive if the full locked packet cannot be completed. Stop on a failed
+session or suspected unblinding and report inconclusive; do not reassign, replace
+or drop accounts, restart with a different sample, or run a partial join.
+
+After dispatch, only label-neutral logistics amendments (for example a return
+file transfer location) are allowed. Date, justify, commit separately, and issue
+them to all affected sessions before any join. Never alter sources, effort,
+rubric, sample, endpoints or decision rules in response to labels or access
+problems. Report all amendments and any deviations.
 
 These are fresh accounts on the **same** snapshot, not a temporal holdout. The
 endpoint measures public evidence of development activity, not purchase intent,
