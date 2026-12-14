@@ -187,6 +187,21 @@ def test_web_substitute_requires_exhausted_primary_search():
     assert coverage(groups)
 
 
+@pytest.mark.parametrize(("html", "expected"), [
+    (b'<main id="searchresults"></main>', "unrecognized"),
+    (b"<main>Your search returned no results</main>", "unrecognized"),
+    (b'<main id="applicationDetails"></main>', "usable"),
+])
+def test_council_detail_requires_record_structure(html, expected):
+    lookup = Lookup(ID, "council_portals", "council", "detail",
+                    "https://register.example/online-applications/applicationDetails.do")
+    attempts = []
+    recorder = Recorder(lambda *_args, **_kw: Response(200, "text/html", html),
+                        lambda event, _body: attempts.append(event), HOSTS)
+    assert recorder.acquire(lookup, "fixture-session", PROMPT)[0] == expected
+    assert len(attempts) == 1
+
+
 def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
     path = str(tmp_path / "broker.sock")
     broker = Broker(seal, {"trace_reviewer": 12345, "label_custodian": 12346})

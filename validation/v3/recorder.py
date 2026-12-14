@@ -64,7 +64,7 @@ class Response:
     body: bytes
 
 
-def classify(profile, response):
+def classify(profile, response, kind):
     if response.status in BLOCKED:
         return "block"
     if response.status != 200 or response.content_type.split(";")[0].strip().lower() != "text/html":
@@ -75,6 +75,8 @@ def classify(profile, response):
         return "unrecognized"
     if profile["block"] and all(marker in body for marker in profile["block"]):
         return "block"
+    if kind == "detail" and "detail_expected" in profile:
+        return "usable" if any(marker in body for marker in profile["detail_expected"]) else "unrecognized"
     if profile["missing"] and all(marker in body for marker in profile["missing"]):
         return "missing"
     if profile["empty"] and all(marker in body for marker in profile["empty"]):
@@ -104,7 +106,8 @@ class Recorder:
         profile = self.profiles[lookup.source]
         url = urlsplit(lookup.url)
         hosts = profile["hosts"] or self.dynamic_hosts.get((lookup.packet_id, lookup.source), ())
-        if url.hostname not in hosts or not re.fullmatch(profile["path"], url.path):
+        path = profile.get("detail_path", profile["path"]) if lookup.kind == "detail" else profile["path"]
+        if url.hostname not in hosts or not re.fullmatch(path, url.path):
             raise PermissionError("lookup outside locked research surface")
         if lookup.key in self.seen:
             raise ValueError("lookup already acquired")
@@ -114,7 +117,7 @@ class Recorder:
             response = None
             try:
                 response = self.fetch(lookup.url, timeout=30)
-                result = classify(profile, response)
+                result = classify(profile, response, lookup.kind)
             except TimeoutError:
                 result = "timeout"
             except (socket.gaierror, ConnectionError, ssl.SSLError):
