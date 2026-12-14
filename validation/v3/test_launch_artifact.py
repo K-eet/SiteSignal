@@ -202,6 +202,21 @@ def test_council_detail_requires_record_structure(html, expected):
     assert len(attempts) == 1
 
 
+@pytest.mark.parametrize(("html", "expected"), [
+    (b'<script type="application/ld+json">{"@type":"SearchResultsPage"}</script>', "unrecognized"),
+    (b'<section id="planning-application-results"></section>', "usable"),
+    (b'<section id="planning-application-results">No planning applications found</section>', "empty"),
+])
+def test_planning_mirror_requires_planning_result_structure(html, expected):
+    lookup = Lookup(ID, "council_portals", "planning_mirror", "search",
+                    "https://www.planningportal.co.uk/planning/search")
+    attempts = []
+    recorder = Recorder(lambda *_args, **_kw: Response(200, "text/html", html),
+                        lambda event, _body: attempts.append(event))
+    assert recorder.acquire(lookup, "fixture-session", PROMPT)[0] == expected
+    assert len(attempts) == 1
+
+
 def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
     path = str(tmp_path / "broker.sock")
     broker = Broker(seal, {"trace_reviewer": 12345, "label_custodian": 12346})
