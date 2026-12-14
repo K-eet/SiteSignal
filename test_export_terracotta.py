@@ -1,5 +1,9 @@
+import json
 from pathlib import Path
 
+import pytest
+
+import config
 from export_terracotta import build_export, main
 
 FIXTURE = Path(__file__).with_name("sitesignal-handoff-v1.json")
@@ -30,3 +34,39 @@ def test_ids_survive_changes_in_rank_score_and_name(tmp_path):
     _, updated = build_export(ranked)["accounts"]
     assert updated["id"] == original["id"]
     assert updated["draft"]["id"] == original["draft"]["id"]
+
+
+@pytest.mark.parametrize("destination", ["manifest", "mirror", "generation"])
+@pytest.mark.parametrize("use_custom_csv", [False, True])
+def test_export_cannot_overwrite_published_inputs(
+    tmp_path, monkeypatch, capsys, destination, use_custom_csv
+):
+    monkeypatch.chdir(tmp_path)
+    manifest = Path(config.MANIFEST_PATH)
+    mirror = Path(config.TOP_CSV)
+    generation = manifest.parent / "generations" / "test" / mirror.name
+    generation.parent.mkdir(parents=True)
+    manifest.write_text(
+        json.dumps({"artifacts": {"top_csv": {"path": str(generation.relative_to(manifest.parent))}}}),
+        encoding="utf-8",
+    )
+    ranked_rows = HEADER + "00000012,Example Ltd,1,93.5,1\n"
+    mirror.write_text(ranked_rows, encoding="utf-8")
+    generation.write_text(ranked_rows, encoding="utf-8")
+    published = {"manifest": manifest, "mirror": mirror, "generation": generation}
+    originals = {path: path.read_bytes() for path in published.values()}
+    args = [str(published[destination])]
+    if use_custom_csv:
+        alias = tmp_path / "output.json"
+        alias.symlink_to(published[destination])
+        custom = tmp_path / "custom.csv"
+        custom.write_text(ranked_rows, encoding="utf-8")
+        args = [str(alias), "--ranked-csv", str(custom)]
+
+    with pytest.raises(SystemExit) as raised:
+        main(args)
+    assert raised.value.code == 1
+    assert "output must not overwrite" in capsys.readouterr().err
+    if use_custom_csv:
+        assert alias.is_symlink()
+    assert {path: path.read_bytes() for path in published.values()} == originals

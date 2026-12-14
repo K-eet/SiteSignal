@@ -5,6 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import config
 from manifest import atomic_output_path, load_published_generation
 from outreach import first_outreach
 
@@ -68,12 +69,13 @@ def main(argv=None):
     parser.add_argument("--ranked-csv", type=Path, help="use this ranked CSV instead of the published generation")
     args = parser.parse_args(argv)
     try:
-        ranked_csv = args.ranked_csv
-        if ranked_csv is None:
-            _, paths = load_published_generation()
-            ranked_csv = Path(paths["top_csv"])
-        if args.output.resolve() == ranked_csv.resolve():
-            raise ValueError("output must not overwrite the ranked CSV")
+        manifest_path = Path(config.MANIFEST_PATH)
+        _, paths = load_published_generation(manifest_path=manifest_path)
+        published_csv = Path(paths["top_csv"])
+        ranked_csv = args.ranked_csv or published_csv
+        inputs = (manifest_path, Path(config.TOP_CSV), published_csv, ranked_csv)
+        if args.output.resolve() in {path.resolve() for path in inputs}:
+            raise ValueError("output must not overwrite a ranked CSV or the published manifest")
         payload = build_export(ranked_csv)
         with atomic_output_path(args.output) as path:
             Path(path).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
