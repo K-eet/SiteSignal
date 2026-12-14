@@ -1,4 +1,4 @@
-# [WIP 11/10/26] Which 25 UK property developers should a sales team call first?
+# SiteSignal: Which 25 UK property developers should a sales team call first?
 
 This project builds a ranked call list from the Companies House public register. It starts with
 5.7 million UK companies, filters for London registrations and development-related activity codes,
@@ -140,18 +140,29 @@ Keep credit checks as a separate step, for the reason given above.
 | `rebuild.py` | One-command end-to-end rebuild (`--latest` or `--snapshot YYYY-MM-DD`) |
 | `app.py` | The interactive ranking |
 | `test_*.py` | Unit tests covering scoring, selection, linkage, ingest, rebuild, and app parity |
+| [`commit-map.txt`](commit-map.txt) | Original Portfolio_Projects commit SHAs and their SiteSignal equivalents; all-zero new SHAs mark commits removed by the filter |
 
 ## Running it
 
-You need Python 3.12 or later.
+Use Python 3.12, the version used in CI. Run the commands below from the repository root after cloning.
 
 ```bash
-git clone https://github.com/K-eet/Portfolio_Projects.git
-cd "Portfolio_Projects/Ideal Customer Profile project"
+git clone https://github.com/K-eet/SiteSignal.git
+cd SiteSignal
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
+
+### Running the tests and notebooks
+
+```bash
+python -m pytest -q
+```
+
+The tests do not download the register. To explore the notebooks, run `jupyter lab` from
+the same directory and open notebooks 1–4 using the Python 3 kernel from the virtual environment.
+They can use the committed ranking without a register download.
 
 ### The interactive app
 
@@ -175,9 +186,12 @@ on a clean clone:
 
 ```bash
 python rebuild.py --latest              # discovers the latest ZIP (~493 MB), filters, scores, charts & writes outputs/manifest.json
-python rebuild.py --snapshot 2026-12-13 # rebuilds from a specific snapshot date
-python -m pytest -q                     # runs the tests without a download
 ```
+
+To rebuild from a specific snapshot still available in the Companies House index, use
+`python rebuild.py --snapshot 2026-12-13` instead, substituting the date as needed.
+Run `python rebuild.py --validate-only` to validate the currently published artifacts,
+including the committed baseline, without downloading the register.
 
 `rebuild.py --latest --skip-if-unchanged` checks the Companies House index and avoids rebuilding
 when the published generation is intact and matches `outputs/manifest.json`: a matching `HEAD`
@@ -198,9 +212,9 @@ repository secret containing a fine-grained PAT with `Contents: Read and write` 
 Read and write` on this repo (a GitHub App installation token expires after an hour, so using a
 GitHub App would require minting a short-lived token at run time instead of a static secret);
 without a custom token, enable *Allow GitHub Actions to create and approve pull requests* under
-*Settings → Actions → General*. Note: an end-to-end manual `workflow_dispatch` run on GitHub to
-prove the refresh branch, PR, and `ICP Project CI` check appear has not yet been executed and
-remains to be verified by the maintainer once merged.
+*Settings → Actions → General*. No real scheduled run has been observed. An end-to-end manual
+`workflow_dispatch` run on GitHub to verify that the refresh branch, PR, and `ICP Project CI`
+check appear also remains unverified.
 
 If you only change the scoring weights in `config.py`, you do not need to re-download the register:
 run `python pipeline.py` (which publishes a new validated generation and mirrors `outputs/top_25.csv`

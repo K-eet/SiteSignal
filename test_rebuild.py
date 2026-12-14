@@ -919,16 +919,11 @@ def test_validate_only_cli_gate_blocks_one_company_candidate(tmp_path, monkeypat
 def test_refresh_workflow_pins_default_branch_and_fails_closed_without_baseline(tmp_path):
     import re
     import subprocess
+    from pathlib import Path
 
-    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    refresh_yml = open(
-        os.path.join(repo_root, ".github", "workflows", "icp-refresh.yml"),
-        encoding="utf-8",
-    ).read()
-    ci_yml = open(
-        os.path.join(repo_root, ".github", "workflows", "icp-ci.yml"),
-        encoding="utf-8",
-    ).read()
+    workflows = Path(__file__).resolve().parent / ".github" / "workflows"
+    refresh_yml = (workflows / "icp-refresh.yml").read_text(encoding="utf-8")
+    ci_yml = (workflows / "icp-ci.yml").read_text(encoding="utf-8")
 
     assert "ref: ${{ github.event.repository.default_branch }}" in refresh_yml
     assert "python rebuild.py --validate-only --previous-manifest /tmp/prev_manifest.json" in refresh_yml
@@ -968,10 +963,10 @@ def test_refresh_workflow_pins_default_branch_and_fails_closed_without_baseline(
     assert missing_res.returncode != 0, "Baseline step must fail closed when manifest is missing from HEAD"
 
     # Case 2: committed zero-byte manifest in HEAD must also fail closed (`test -s`).
-    empty_manifest = git_repo / "Ideal Customer Profile project" / "outputs" / "manifest.json"
-    empty_manifest.parent.mkdir(parents=True, exist_ok=True)
-    empty_manifest.write_bytes(b"")
-    subprocess.run(["git", "add", str(empty_manifest)], cwd=git_repo, check=True)
+    baseline = git_repo / "outputs" / "manifest.json"
+    baseline.parent.mkdir()
+    baseline.write_bytes(b"")
+    subprocess.run(["git", "add", str(baseline)], cwd=git_repo, check=True)
     subprocess.run(["git", "commit", "-q", "-m", "empty baseline"], cwd=git_repo, check=True)
 
     empty_res = subprocess.run(
@@ -981,3 +976,15 @@ def test_refresh_workflow_pins_default_branch_and_fails_closed_without_baseline(
         text=True,
     )
     assert empty_res.returncode != 0, "Baseline step must fail closed when committed manifest is empty"
+
+    baseline.write_text("{}\n", encoding="utf-8")
+    subprocess.run(["git", "add", str(baseline)], cwd=git_repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "non-empty baseline"], cwd=git_repo, check=True)
+
+    subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", step_script],
+        cwd=git_repo,
+        capture_output=True,
+        check=True,
+    )
+    assert out_file.read_bytes() == baseline.read_bytes()
