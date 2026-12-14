@@ -1,9 +1,31 @@
 # SiteSignal V3 rerun: preregistration
 
-Do not generate a packet, dispatch slices, or start labelling until an independent
-reviewer approves this plan and it is on main. The V2 stop record must land on
-main first, preserving its cited freeze commit. V3 is a new study, not a
-restart or continuation of V2. No changes to scoring are part of this study.
+V3 is a new study, not a restart or continuation of V2. No changes to scoring
+are part of this study.
+
+## Launch gate
+
+Do not generate or inspect the study packet, dry-run on any study account,
+dispatch slices, or start labelling until **both** gates pass:
+
+1. An independent reviewer approves this preregistration and it lands on main
+   after the V2 stop record, preserving the cited V2 freeze commit.
+2. An independent reviewer approves an immutable launch artifact that pins by
+   SHA-256 the exact source profiles and literal signatures, prompt, request
+   recorder, mechanical trace and sealed-row checks, access and release
+   controls, and fixtures with their expected results. Develop and test these
+   controls only on non-study fixtures, without V2 outcome material, study
+   identities, rankings, or outcome clues. Include the acquisition and release
+   tests specified below and verify all of them pass.
+
+Before packet generation, verify the versions actually loaded against the
+approved digests and record the approval references, loaded digests and fixture
+results in a committed launch manifest. Recheck the loaded versions before
+account-specific work, initial and repair dispatch. Also complete the
+prior-exposure screening below before generation. Do not launch if any
+approval, required profile, fixture check, access or recording control is
+missing, fails, or does not match the lock. Do not tune profiles against study
+accounts; unsupported responses keep the fixed disposition below.
 
 ## Which accounts
 
@@ -26,9 +48,9 @@ comparison if isolation and outcome-blind deviation handling hold, not as a
 fresh-account replication. Use the exact reviewed [V2 sample
 lock][v2-sample]: same snapshot, 149 pilot exclusions, rank and tie rules, seeds,
 K=165, uniform random draw, overlaps, and all four digests. Verify those digests
-with the existing V2 sampler only after approval. Do not replace an account,
-move it between arms, reroll, or select based on V2 activity. Disclose the prior
-identity exposure and same-snapshot scope in the result.
+with the existing V2 sampler only after both launch gates pass. Do not replace
+an account, move it between arms, reroll, or select based on V2 activity.
+Disclose the prior identity exposure and same-snapshot scope in the result.
 
 ## Analysis and decision (unchanged from V2)
 
@@ -88,9 +110,9 @@ specific unresolved-deviation unknown defined below.
 
 Retain the [V2 custody and manifest rules][v2-custody] except for the staged
 access and freeze below, and keep the same ten packet-ID ranges. Before
-dispatch, commit the approved revision, runtime, K, digests, exact prompt,
-assignments, and locked acquisition and trace checks below. Name the key
-custodian, label custodian, trace reviewer, and archival access holder:
+dispatch, complete the manifest with the approved revision, runtime, K, sample
+digests, exact prompt and assignments. Name the key custodian, label custodian,
+trace reviewer, and archival access holder:
 
 - The coordinating session holds the private key and may access the pinned
   generator inputs, but gets no interim labels, traces, deviation logs, repair
@@ -105,14 +127,26 @@ custodian, label custodian, trace reviewer, and archival access holder:
   scored inputs, other sessions and any route to reconstruct the arms.
 - Segregate V2 returns (including slice 06), attachments, transcripts,
   traces, drafts and evidence notes with a separate archival holder who has
-  no V3 role or handoff. Bar V2 labellers from all V3 roles. Use fresh
-  workspaces and contexts: no V2 shared state, inherited prompts or memories,
-  old session links, or informal transfer of V2 work. The key custodian's
-  repository access is for pinned study inputs, not V2 material from the archive.
+  no V3 role or handoff. Use fresh workspaces and contexts: no V2 shared state,
+  inherited prompts or memories, old session links, or informal transfer of V2
+  work. The key custodian's repository access is for pinned study inputs, not
+  V2 material from the archive.
 
-Before dispatch and before repair dispatch, check the actual access boundaries
-from each role and handoff surface, including the coordinator: verify intended
-inputs are available and forbidden repo/key, archive, sibling-session and
+Before generation and before assigning any original or repair role or handoff,
+screen people, sessions, workspaces and inherited context for prior access to
+V2 returns or outcome-bearing material, including before archive segregation.
+Check available access records and record attestations without opening returns.
+Exclude anyone or any context that saw such material or whose prior exposure
+cannot be ruled out by this screening. Slice 06's readers are not verified;
+exclude all V2 sessions and participants, including the V2 coordinating
+context, from V3 roles and handoffs. Do not launch if material prior exposure
+among the proposed roles or handoffs cannot be bounded; apply Tier 3 if this
+emerges during the study.
+
+Before generation, initial dispatch and repair dispatch, check the actual access
+boundaries from each role and handoff surface in scope, including the
+coordinator: verify intended inputs are available (use fixture inputs before
+generation) and forbidden repo/key, archive, sibling-session and
 interim-output paths are inaccessible to roles that must not see them. Test
 denial without opening private returns. Record checks and separation
 attestations. Do not dispatch if the boundary cannot be verified, and stop
@@ -131,8 +165,8 @@ A required detail page, rubric lookup or ordered substitute gets its own key;
 changing an endpoint or query is not a retry of the same lookup and cannot
 create extra steps. The V2 match and record caps still apply.
 
-Before dispatch, lock and independently review the following profiles and the
-literal source signatures used by the recorder (endpoint/host, expected
+In the approved launch artifact, lock the following profiles and the literal
+source signatures used by the recorder (endpoint/host, expected
 content type and result structure, explicit empty state, and any block or
 missing-capability markers). Use the same profiles for repairs. No ad hoc
 signatures or inferred missing controls. For dynamically discovered hosts, use
@@ -170,14 +204,14 @@ Apply these acquisition dispositions in order:
    incomplete-lookup disposition below if it remains incomplete. Continue
    any other required lookups that can be performed independently.
 
-Before dispatch, test the locked profiles and logging with known examples:
+Before packet generation, test the locked profiles and logging on non-study
+fixtures:
 transport error and timeout; an explicit HTTP 200 block; an explicit
 unsupported applicant/reference lookup; a valid empty register result; an
 expected officers body that a local parser fails to read; and a generic HTTP
 200 shell with no known signature. Verify retries are permitted only for the
 eligible cases and that no-match, parser error and unknown body cannot
-authorize a retry. Record those checks in the manifest. Do not dispatch if a
-required profile, test or recording control is missing.
+authorize a retry. Record those checks in the launch manifest.
 
 ## Outcome-blind reconciliation and repair
 
@@ -197,8 +231,8 @@ Reconcile **every one of the 491 accounts** against the loaded prompt, expected
 assignment, attempt records, required step completions and return receipt.
 Check row presence, uniqueness, matching company number and locked CSV schema
 mechanically in sealed storage; expose only the pass/fail result, not the row.
-Apply the matrix below to every original and repair, in order of precedence
-**Tier 3 → Tier 2 → Tier 1 → compliant**. Missing proof defaults to Tier 2 if
+The trace reviewer applies the matrix below to every original and repair in
+order of precedence **Tier 3 → Tier 2 → Tier 1 → compliant**. Missing proof defaults to Tier 2 if
 the affected IDs can be bounded without credible unblinding, otherwise Tier 3.
 No inspection or adjudication of activity evidence is part of the review.
 
@@ -206,7 +240,7 @@ No inspection or adjudication of activity evidence is part of the review.
 |---|---|---|
 | **3 — unblinding or systemic failure** | Credible exposure to arms, scores, V2 returns or another V3 labeller's outcomes; access uncertainty prevents bounding exposure; affected account scope cannot be bounded; or more than **50 distinct original accounts** require Tier 2 handling. | Stop before any join. Record reasons and report inconclusive without partial analysis, replacements or restart. |
 | **2 — bounded, potentially label-affecting** | An affected account has an incomplete, missing or nonconforming return, a missing required lookup or trace, a discarded usable body, excess evidence viewed, or another deviation not meeting Tier 1. A failed session with known assigned IDs is bounded unless Tier 3 applies. | Quarantine the original. Route the affected identity for one fresh full repair. If the repair is also Tier 2, code `unknown` with reason `unresolved protocol deviation`. Never reinstate the original or try again. |
-| **1 — label-neutral** | All required lookups and return checks pass. The only deviation is a redundant request whose extra response and derived content were demonstrably never exposed to or used by the labeller, and whose retained original body was used; or a documented logistics-only deviation with no change to inputs, effort, evidence or return. An uncited but viewed body does not qualify. | Log and retain the return. Do not repair or stop. |
+| **1 — label-neutral** | All required lookups and return checks pass. The only deviation is a redundant request whose extra response and derived content were demonstrably never exposed to or used by the labeller, and whose retained original body was used. An uncited but viewed body does not qualify. | Log and retain the return. Do not repair or stop. |
 | **Compliant** | All trace and return checks pass, with no deviation. | Retain the return. |
 
 Freeze a private, immutable record of original classifications, affected IDs,
@@ -217,6 +251,21 @@ label, reason for repair or prior evidence. Mechanically accept the sole
 repair only if the same trace and sealed row checks classify it compliant or
 Tier 1; otherwise apply Tier 2 or Tier 3 as above. Freeze the repair
 classifications and final dispositions before any repair label is exposed.
+
+The trace reviewer submits each stage's dispositions to a private append-only
+audit store. The store records the immutable disposition record, its digest,
+and a server-timestamped, ordered receipt before the release control can grant
+any access to sealed returns. The control checks both the original and final
+disposition records (record no repairs explicitly when applicable), denies
+release if either record is missing, incomplete, mismatched or indicates a
+stop, and grants only the label custodian access to accepted returns. Record
+the access grant in the same audit trail, referencing the earlier receipts.
+The trace reviewer never gets label access. Test these controls with locked
+non-study fixtures covering a Tier 1 retention, a Tier 2 repair, a Tier 3
+stop, missing trace events, malformed rows, and an attempted early release.
+Require the recorder and sealed validator to fail closed on missing events or
+malformed rows. The private receipts document ordering; a digest or the public
+Git history alone does not establish when access was granted.
 
 The **operational tolerance** is one largest original slice (50 distinct
 accounts) across the whole study, counted before repairs; success does not
@@ -232,13 +281,12 @@ exclusive unknowns as hits and the favored arm's exclusive unknowns as no hits;
 shared unknowns cancel. This includes the H1 scoring-change gate above.
 
 Keep both private freezes and the account-level deviation log inaccessible to
-the key custodian until the final label freeze; record a content digest for
-each freeze in its private audit record. After all dispositions are fixed,
-release only accepted returns to the label custodian to produce and commit
-the final labels alone. Only then may the key custodian read them and join.
+the key custodian until the final label freeze. After the audited release, the
+label custodian produces and commits the final labels alone. Only then may
+the key custodian read them and join.
 Disclose deviation and repair dispositions after the freeze. After dispatch
 allow only dated, label-neutral logistical amendments, documented and issued
-before any join.
+before any join. An amendment does not exempt a slip from the locked matrix.
 Do not change sample, rubric, effort, repair or stopping rules in response to
 returns. Report deviations and repairs without implying the repo verifies
 private session behavior.
