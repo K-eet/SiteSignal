@@ -76,6 +76,31 @@ one-decimal score are broken by company number, in ascending order. Postcode syn
 positional UK postcode rules at the segment gate, though syntax checks do not verify that an
 address exists.
 
+## Independent validation
+
+On the frozen 2026-12-13 snapshot, we pooled the top 25 from SiteSignal and five baselines
+(149 unique accounts). Three AI labellers searched for dated UK planning or project evidence
+without seeing the scores or which lists included each company. The frozen labels contain
+8 positives, 138 negatives (no qualifying evidence found), and 3 unknowns (ambiguous identity).
+The lower and upper P@25 values count unknowns as negative and positive, respectively.
+
+| Method | P@25 lower (95% Wilson CI) | P@25 upper (95% Wilson CI) | Score minus baseline, lower / upper (95% paired bootstrap CI, pp) |
+|---|---|---|---|
+| SiteSignal | 1/25 (4%) [0.7%, 19.5%] | 1/25 (4%) [0.7%, 19.5%] | — |
+| SIC fit only | 1/25 (4%) [0.7%, 19.5%] | 1/25 (4%) [0.7%, 19.5%] | 0 [−11.1, 11.5] / 0 [−11.1, 11.5] |
+| Accounts size only | 0/25 (0%) [0.0%, 13.3%] | 2/25 (8%) [2.2%, 25.0%] | +4 [0.0, 13.6] / −4 [−18.2, 8.8] |
+| Outstanding charges only | 1/25 (4%) [0.7%, 19.5%] | 1/25 (4%) [0.7%, 19.5%] | 0 [−11.5, 11.5] / 0 [−11.5, 11.5] |
+| Commercial substance only | 4/25 (16%) [6.4%, 34.7%] | 5/25 (20%) [8.9%, 39.1%] | −12 [−29.4, 3.8] / −16 [−34.6, 0.9] |
+| Seeded random | 1/25 (4%) [0.7%, 19.5%] | 1/25 (4%) [0.7%, 19.5%] | 0 [−11.1, 11.1] / 0 [−11.1, 11.1] |
+
+SiteSignal did not clearly beat any baseline. It tied seeded random, SIC fit, and outstanding
+charges; commercial substance alone had more labelled hits under both codings, but every paired
+difference interval includes zero. This is a small, search-limited activity benchmark, not evidence
+of purchase intent. The AI labels were not human-adjudicated, and two positive citations have
+timing concerns documented in the [labelling notes](validation/LABELLING.md).
+See the [protocol](validation/PROTOCOL.md) and [full results](validation/results.md).
+Reproduce the results offline with `python -m validation.benchmark`.
+
 ## Two problems I found in the output
 
 **4,401 companies tied at exactly 100.** The first version scored industry, lifecycle and filing
