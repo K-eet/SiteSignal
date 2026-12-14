@@ -95,6 +95,7 @@ def test_export_cannot_overwrite_published_inputs(
     [
         (HEADER, "00000012,Example Ltd,1,93.5,0,extra", "wrong number of cells"),
         (HEADER, '00000012,"Example"Ltd,1,93.5,0', "malformed ranked CSV"),
+        (HEADER, '00000012,Ex"ample Ltd,1,93.5,0', "malformed ranked CSV"),
         (
             HEADER.rstrip() + ",CompanyName\n",
             "00000012,Example Ltd,1,93.5,0,Duplicate",
@@ -102,7 +103,7 @@ def test_export_cannot_overwrite_published_inputs(
         ),
         (HEADER.rstrip() + ",Notes\n", "00000012,Example Ltd,1,93.5,0", "wrong number of cells"),
     ],
-    ids=["surplus-cell", "bad-quote", "duplicate-header", "missing-cell"],
+    ids=["surplus-cell", "bad-quote", "bare-quote", "duplicate-header", "missing-cell"],
 )
 def test_export_rejects_malformed_csv_without_touching_destination(
     tmp_path, capsys, header, row, error
@@ -168,3 +169,14 @@ def test_export_accepts_quoted_csv_fields_and_additional_named_columns(tmp_path)
     )
     account, = build_export(ranked)["accounts"]
     assert account["company_name"] == "Example, Ltd"
+
+
+def test_export_accepts_bom_blank_rows_and_multiline_escaped_quotes(tmp_path):
+    ranked = tmp_path / "top.csv"
+    header = HEADER.rstrip("\n") + "\r\n"
+    ranked.write_bytes(
+        (header + '\r\n00000012,"Example ""North""\r\nLtd",1,93.5,0').encode("utf-8-sig")
+    )
+
+    account, = build_export(ranked)["accounts"]
+    assert account["company_name"] == 'Example "North"\r\nLtd'

@@ -3,6 +3,7 @@ import csv
 import json
 import re
 from decimal import Decimal, InvalidOperation
+from io import StringIO
 from pathlib import Path
 
 import config
@@ -11,6 +12,20 @@ from outreach import first_outreach
 
 SCHEMA_VERSION = 1
 RANKED_FIELDS = {"CompanyNumber", "CompanyName", "Rank", "Score", "MortgagesOutstanding"}
+CSV_FIELD = r'(?:"(?:[^"]|"")*"|[^",\r\n]*)'
+CSV_RECORD = re.compile(rf"{CSV_FIELD}(?:,{CSV_FIELD})*(?:\r\n?|\n|\Z)")
+
+
+def read_ranked_csv(ranked_csv):
+    with ranked_csv.open(encoding="utf-8-sig", newline="") as stream:
+        content = stream.read()
+    offset = 0
+    while offset < len(content):
+        record = CSV_RECORD.match(content, offset)
+        if record is None:
+            raise csv.Error("incorrectly quoted field")
+        offset = record.end()
+    return StringIO(content, newline="")
 
 
 def parse_outstanding(value):
@@ -25,7 +40,7 @@ def parse_outstanding(value):
 def build_export(ranked_csv):
     accounts = []
     seen = set()
-    with ranked_csv.open(encoding="utf-8", newline="") as stream:
+    with read_ranked_csv(ranked_csv) as stream:
         rows = csv.DictReader(stream, strict=True)
         fields = rows.fieldnames or []
         if len(fields) != len(set(fields)) or any(not field.strip() for field in fields):
