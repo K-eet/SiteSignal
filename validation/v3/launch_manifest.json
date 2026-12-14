@@ -9,12 +9,12 @@
   "checks": {
     "fixture_run": {
       "command": "python -m pytest -q",
-      "result": "246 passed in 28.75s",
-      "v3_cases": 27,
+      "result": "250 passed in 27.67s",
+      "v3_cases": 31,
       "input_scope": "synthetic only"
     },
     "benchmark": "Benchmark results match.",
-    "fixture_loaded_profile_sha256": "b6d38c0be1b89cc95223d9bd1fb30e52aec298172c877a05870eaba4284cce9a",
+    "fixture_loaded_profile_sha256": "4e7a9eb04eb4f581d7fcc55fc9f2935f67065ed2e5fef18dac2ef58d7c92301d",
     "deployed_loaded_versions": null,
     "deployed_boundary_run": null
   },
@@ -33,13 +33,13 @@
     "PREREGISTRATION.md": "a78cdc8ed63f1171c52e5dbbf7427a4025754fe519a436ff3e5c66ae965fbf08",
     "PROMPT.md": "85510a52f67e4bb419ea5ffa985ac98a4028aea59eb917d266fac1df9c592f4c",
     "__init__.py": "68350ee3c33218c90c9273d8307738b60c85e453b765a726ca38545ea754c283",
-    "broker.py": "ab70ec9c5a28e9f547f8afd59e951fbd96b07daba6aa1d8050ed06e0383700c7",
+    "broker.py": "8c9976e3ee9f42aa0b8cbe73289d04fe19d68c8a37a1f401435399eecb70e903",
     "launch.py": "21c04b7b5426366b2182a7acf171cc442474365580820a70d5f29d04ff798c85",
     "launch_fixtures.json": "46ebeae26ef76d0e4fd7fb75a0f807a46e30375cfeba6a0641af94d5add3c534",
     "reconcile.py": "e8d045c6f96dc82379530a00d6121bf00acbe99b6d56bf60e2b1c0d4db184a0d",
-    "recorder.py": "3d2be614a46aa4a8a211deb8e7e35fe9cb076fad4d92fe990440c4b209be6b02",
+    "recorder.py": "3b3eac26e0abd25e58c1fe5ed9e16653b0b1e1e401400da7a7f571f6b671b451",
     "seal.py": "6e7797e700a81d891e281fa77baf7bb5c29b21f84838e6fc362e461533f79263",
-    "source_profiles.json": "b6d38c0be1b89cc95223d9bd1fb30e52aec298172c877a05870eaba4284cce9a",
-    "test_launch_artifact.py": "13d3307367c183d09887456bb479ab8aad903f5b852313ffa71e9a5a289e28e1"
+    "source_profiles.json": "4e7a9eb04eb4f581d7fcc55fc9f2935f67065ed2e5fef18dac2ef58d7c92301d",
+    "test_launch_artifact.py": "ab429e6650f9bb21b7692ce558742394aa31c7ce12b7ba1f597a231f56f90ba5"
   }
 }
