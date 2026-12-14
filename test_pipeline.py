@@ -427,6 +427,7 @@ def test_app_describes_groups_and_charges_without_inferring_sites(tmp_path, monk
 
     app = AppTest.from_file(str(Path(__file__).with_name("app.py"))).run()
     assert not app.exception
+    assert any("[How it works](https://github.com/K-eet/SiteSignal)" in item.value for item in app.markdown)
     assert any("not common ownership" in item.value for item in app.markdown)
     assert any("do not identify active sites" in item.value for item in app.markdown)
     assert any("00000001" in item.value and "00000002" in item.value for item in app.caption)

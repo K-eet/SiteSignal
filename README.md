@@ -216,9 +216,10 @@ without a custom token, enable *Allow GitHub Actions to create and approve pull 
 `workflow_dispatch` run on GitHub to verify that the refresh branch, PR, and `ICP Project CI`
 check appear also remains unverified.
 
-If you only change the scoring weights in `config.py`, you do not need to re-download the register:
-run `python pipeline.py` (which publishes a new validated generation and mirrors `outputs/top_25.csv`
-and `outputs/segment_age.png`).
+To rescore after changing the weights in `config.py`, run `python pipeline.py`. It uses the local
+`data/segment.csv`, publishes a new validated generation, and mirrors `outputs/top_25.csv` and
+`outputs/segment_age.png`. On a fresh clone, run `python rebuild.py --latest` first to create
+that segment.
 
 ## Using it for a different market
 

@@ -198,10 +198,10 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 
 | Evidence | Score | Sources |
 |---|---|---|
-| Segment | 3 | [business.gov.uk](https://www.business.gov.uk/invest-in-uk/buy-from-the-uk/find-a-supplier/supplier/07901236) |
+| Segment | 3 | [greenridge.co.uk](https://greenridge.co.uk/) |
 | Size | 2 | [realassets.ipe.com](https://realassets.ipe.com/news/greenridge-pays-21m-for-bridgewater-shopping-centre-near-glasgow/10138892.article) |
 | UK deal flow | 2 | [greenridge.co.uk](https://greenridge.co.uk/insights/greenridge-acquires-one-tower-bridge/), [greenridge.co.uk](https://greenridge.co.uk/insights/bridgewater-shopping-centre/) |
-| Operating breadth | 2 | [business.gov.uk](https://www.business.gov.uk/invest-in-uk/buy-from-the-uk/find-a-supplier/supplier/07901236) |
+| Operating breadth | 2 | [greenridge.co.uk](https://greenridge.co.uk/team/) |
 | Trigger: event | 0 | unverified |
 | Trigger: active capital | 1 | [greenridge.co.uk](https://greenridge.co.uk/insights/bridgewater-shopping-centre/) |
 | Trigger: data hire | 0 | unverified |
@@ -235,11 +235,11 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 | Evidence | Score | Sources |
 |---|---|---|
 | Segment | 2 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
-| Size | 1 | [deka.de](https://deka.de/deka-group/media-research-en/media-releases/archive/archive2025/february/saving-bank-clients-continue-to-invest-in-deka-open-ended-real-estate-funds) |
-| UK deal flow | 1 | [deka.de](https://deka.de/deka-group/media-research-en/media-releases/archive/archive2026/july/deka-immobilien-acquires-prime-property-in-londons-west-end) |
+| Size | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/ecomaXL/files/Acquisition_Profiles_Deka_Immobilien_2025.pdf), [deka-immobilien.de](https://www.deka-immobilien.de/en/about-us/) |
+| UK deal flow | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
 | Operating breadth | 2 | [deka-immobilien.de](https://www.deka-immobilien.de/en/about-us/deka-immobilien-investment-en/), [konii.de](https://www.konii.de/?p=138455) |
 | Trigger: event | 0 | unverified |
-| Trigger: active capital | 1 | [deka.de](https://deka.de/deka-group/media-research-en/media-releases/archive/archive2026/july/deka-immobilien-acquires-prime-property-in-londons-west-end) |
+| Trigger: active capital | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
 | Trigger: data hire | 0 | unverified |
 | Warm path | 3 | [deka-immobilien.de](https://www.deka-immobilien.de/en/about-us) |
 | First move | text | [konii.de](https://www.konii.de/?p=138455) |
@@ -440,7 +440,7 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 | Trigger: data hire | 0 | unverified |
 | Warm path | 0 | unverified |
 
-### 25. Tristan Capital Partners (31.7)
+### 25. Tristan Capital Partners (26.7)
 
 - **Fit assessment:** Its managed fund and Greycoat sold Stirling Square in London's West End in July 2026.
 - **Recorded trigger:** No qualifying trigger found
@@ -449,8 +449,8 @@ See the [activity evidence log](data/activity_evidence.csv) for dated transactio
 |---|---|---|
 | Segment | 2 | [realassets.ipe.com](https://realassets.ipe.com/news/tristan-capital-acquires-108m-uk-logistics-portfolio-for-core-plus-fund/10049610.article) |
 | Size | 3 | [pitchbook.com](https://pitchbook.com/profiles/company/54613-36) |
-| UK deal flow | 1 | [deka.de](https://deka.de/deka-group/media-research-en/media-releases/archive/archive2026/july/deka-immobilien-acquires-prime-property-in-londons-west-end) |
-| Operating breadth | 1 | [tristancap.com](https://tristancap.com/sites/default/files/Tristan%20Corporate%20Overview%20May-24.pdf) |
+| UK deal flow | 1 | [deka-immobilien.de](https://www.deka-immobilien.de/en/insights-news/the-latest-from-deka-immobiliens-real-estate-world/deka-immobilien-erwirbt-top-buerogebaeude-im-londoner-west-end/) |
+| Operating breadth | 0 | unverified |
 | Trigger: event | 0 | unverified |
 | Trigger: active capital | 0 | unverified |
 | Trigger: data hire | 0 | unverified |

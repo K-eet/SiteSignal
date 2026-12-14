@@ -33,8 +33,7 @@ PLAY_CRITERIA = (
     ("UK deal flow (score 2+)", "score_deal_flow", 2),
     ("Warm-path evidence (score 2+)", "score_warm_path", 2),
 )
-REPO_URL = ("https://github.com/K-eet/Portfolio_Projects/tree/main/"
-            "Ideal%20Customer%20Profile%20project/case_studies/acquirepad_uk")
+REPO_URL = "https://github.com/K-eet/SiteSignal/tree/main/case_studies/acquirepad_uk"
 
 MARGIN = 14 * mm
 GREY = colors.HexColor("#555555")

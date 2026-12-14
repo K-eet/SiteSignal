@@ -83,6 +83,7 @@ def test_main_prints_fixture_snapshot_count_and_plays(render_paths, monkeypatch)
 
     content = pdf.read_bytes()
     assert b"Research snapshot: 2025-07-02" in content
+    assert b"/URI (https://github.com/K-eet/SiteSignal/tree/main/case_studies/acquirepad_uk)" in content
     assert b"17 candidates scored; 16 shortlisted. Scores use 6 dimensions." in content
     assert rb"Recorded trigger event \(score 1+\):" in content
     assert rb"UK deal flow \(score 2+\):" in content

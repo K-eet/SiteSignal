@@ -144,3 +144,14 @@ def test_scored_triggers_have_matching_evidence_in_the_recent_window():
             for col, (tag, _) in score.TRIGGER_PARTS.items():
                 if int(row[col]) > 0:
                     assert any((row["firm"], tag, url) in recent for url in sources.get(tag, [])), (row["firm"], tag)
+
+
+def test_ranked_export_matches_scored_targets():
+    snapshot = score.read_snapshot_date().isoformat()
+    with open(score.TARGETS_CSV, encoding="utf-8", newline="") as stream:
+        ranked = score.rank(list(csv.DictReader(stream)))
+    with open(score.RANKED_CSV, encoding="utf-8", newline="") as stream:
+        assert list(csv.DictReader(stream)) == [
+            {"rank": str(i), "research_date": snapshot, **row}
+            for i, row in enumerate(ranked, start=1)
+        ]
