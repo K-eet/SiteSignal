@@ -81,8 +81,9 @@ address exists.
 On the frozen 2026-12-13 snapshot, we pooled the top 25 from SiteSignal and five baselines
 (149 unique accounts). The reported handoff gave three AI labellers identity-only packet
 slices and instructions not to consult the score or arm key; session isolation was not
-independently verified. They searched for dated UK planning or project evidence. The frozen labels contain
-8 positives, 138 negatives (no qualifying evidence found), and 3 unknowns (ambiguous identity).
+independently verified. They searched for dated UK planning or project evidence. The frozen labels
+were not human-adjudicated: 8 positives, 138 negatives (no qualifying evidence found), and 3
+unknowns (ambiguous identity).
 The lower and upper P@25 values count unknowns as negative and positive, respectively.
 
 | Method | P@25 lower (nominal 95% Wilson CI) | P@25 upper (nominal 95% Wilson CI) | Score minus baseline, lower / upper (nominal 95% paired bootstrap CI, pp) |

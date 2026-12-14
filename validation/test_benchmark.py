@@ -1,4 +1,7 @@
+import json
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -86,6 +89,33 @@ def test_unmatched_timing_flags_do_not_change_primary_report(inputs, flag):
 
     assert result == benchmark.benchmark(directory)
     assert "timing_sensitivity" not in result
+
+
+def test_cli_custom_evidence_does_not_get_frozen_timing_flags(inputs):
+    directory, labels, _ = inputs
+    for name in ("packet.csv", "arm_key.csv"):
+        path = directory / name
+        custom = path.read_text(encoding="utf-8").replace("P001", "P113").replace("P025", "P135")
+        if name == "packet.csv":
+            custom = custom.replace("00000001", "00596137").replace("00000025", "10990162")
+        path.write_text(custom, encoding="utf-8")
+    replacements = {"P001": ("P113", "00596137"), "P025": ("P135", "10990162")}
+    write_csv(directory / "labels.csv", benchmark.LABEL_FIELDS, [
+        (*replacements[row[0]], "positive", "https://example.org/new-evidence", "2026-06-01",
+         "developer", "Custom evidence", "fixture") if row[0] in replacements else row
+        for row in labels
+    ])
+
+    subprocess.run(
+        [sys.executable, "-m", "validation.benchmark", "--data-dir", str(directory),
+         "--output-dir", str(directory)],
+        check=True, capture_output=True, text=True,
+    )
+
+    result = json.loads((directory / "results.json").read_text(encoding="utf-8"))
+    assert result["methods"]["score"]["p_at_25"]["unknown_as_negative"]["hits"] == 2
+    assert "timing_sensitivity" not in result
+    assert "## Timing sensitivity" not in (directory / "results.md").read_text(encoding="utf-8")
 
 
 def test_bootstrap_summary_uses_percentiles_not_extremes():

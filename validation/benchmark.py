@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import random
@@ -23,6 +24,11 @@ BOOTSTRAP_SEED = 20261220
 BOOTSTRAP_REPLICATES = 10_000
 Z_95 = 1.959963984540054
 TIMING_FLAGS = {"P113": "00596137", "P135": "10990162"}
+FROZEN_INPUT_SHA256 = {
+    "packet.csv": "387a3493b9d326bdfb560e5842078cb41d56309846b37b6fd6c2327521c21e05",
+    "arm_key.csv": "e12eea937fbd03e82a2998f3e20b13adae104f9097c8816c44cc9bc7ae9a4b20",
+    "labels.csv": "de0e3888937b628a3c6169f675956d0945b3e419e35f15e1c0f2d8217517f700",
+}
 INTERPRETATION = (
     "Hit counts are exact for the fixed lists under each label coding. Wilson intervals are "
     "nominal under a binomial model; paired percentile bootstrap intervals resample only the "
@@ -208,7 +214,14 @@ def summarize_shortlists(shortlists, labels, *, ranked):
     }
 
 
-def benchmark(data_dir, *, timing_flags=TIMING_FLAGS):
+def is_frozen_input(data_dir):
+    return all(
+        hashlib.sha256((data_dir / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() == digest
+        for name, digest in FROZEN_INPUT_SHA256.items()
+    )
+
+
+def benchmark(data_dir, *, timing_flags=None):
     packet = index_by_packet(
         read_rows(data_dir / "packet.csv", ("packet_id", *PACKET_FIELDS)), "packet.csv"
     )
@@ -217,6 +230,8 @@ def benchmark(data_dir, *, timing_flags=TIMING_FLAGS):
     result = summarize_shortlists(shortlists, labels, ranked=ranked)
     result["interpretation"] = INTERPRETATION
 
+    if timing_flags is None and is_frozen_input(data_dir):
+        timing_flags = TIMING_FLAGS
     if timing_flags and all(
         labels.get(packet_id) == "positive" and packet[packet_id]["company_number"] == company_number
         for packet_id, company_number in timing_flags.items()

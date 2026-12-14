@@ -55,7 +55,7 @@ Use lowercase `positive`, `negative`, or `unknown`; dates are ISO `YYYY-MM-DD`. 
 
 Council portals often blocked requests (HTTP 403 or 406, or timeouts) or lacked applicant search. The Construction Index returned HTTP 403 to direct requests. When a source is inaccessible, record it as unavailable in `searched_sources` and complete the step with accessible substitutes: the GLA Planning London Datahub, a domain-restricted web search of the council's site or `site:theconstructionindex.co.uk`, or public planning-register mirrors. Record the substitutes and their outcomes, then assign `positive` or `negative` from the completed searches. Use `unknown` only for identity ambiguity, never for an unfinished search.
 
-This amendment was issued to all labellers mid-labelling, before any join to the arm key. It replaces the earlier rule to leave an account pending when a source was inaccessible.
+The reported procedure issued this amendment to all labellers mid-labelling, before any join to the arm key. It replaces the earlier rule to leave an account pending when a source was inaccessible.
 
 ## Planned reporting and limits
 
