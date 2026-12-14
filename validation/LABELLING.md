@@ -1,6 +1,6 @@
 # How the blind labels were made
 
-Three AI labellers worked in parallel. Each received only its shuffled packet slice (registered company identity) and the [labelling instructions](PROTOCOL.md). They were instructed not to open the repository or arm key. They did not receive SIC, accounts, charges, scores, ranks, or selection arms. The returned data rows were concatenated unchanged, matched against the 149 packet IDs and company numbers, and committed before joining the labels to the arm key.
+Three AI labellers worked in parallel. The reported handoff gave each only its shuffled packet slice (registered company identity) and the [labelling instructions](PROTOCOL.md), with instructions not to open the repository or arm key. The packet itself has no SIC, accounts, charges, scores, ranks, or selection arms. The returned data rows were concatenated unchanged and matched against the 149 packet IDs and company numbers. Git records a [label-only freeze commit](https://github.com/K-eet/SiteSignal/commit/3fc82d088ef3aea522db2f31032f0b72de9f277c) before results were published. This does not verify session isolation: the key was publicly available on the proposed branch, and the independent reviewer could not access the linked labeller sessions.
 
 | Labeller | Packet IDs | Positive | Negative | Unknown |
 |---|---|---:|---:|---:|
@@ -17,6 +17,6 @@ The [2026-12-14 pre-unblinding amendment](PROTOCOL.md#pre-unblinding-amendment-2
 
 ## Sanity check and limitations
 
-All eight positive rows include a public evidence URL and a recorded date within the window. Two have evidence-timing concerns: **P113** cites a commitment announcement that says demolition is expected, not a verified start; the cited Camden application for a separate scheme lists the applicant as `C/O Agent` in the open data. **P135** uses a statutory notice's in-window publication date; public register mirrors show the application was received and validated on 2025-12-02, before the window, and was awaiting a decision. The benchmark uses the returned labels unchanged, including both rows.
+All eight positive rows include a public evidence URL and a recorded date within the window. Two have evidence-timing concerns: **P113** cites a commitment announcement that says demolition is expected, not a verified start; the cited Camden application for a separate scheme lists the applicant as `C/O Agent` in the open data. **P135** uses a statutory notice's in-window publication date; public register mirrors show the application was received and validated on 2025-12-02, before the window, and was awaiting a decision. The primary benchmark uses the returned labels unchanged; the [timing sensitivity](results.md#timing-sensitivity) gives neither row credit without removing it from its shortlist.
 
 A negative means the searches found no qualifying evidence, not that the company was inactive. Search coverage varies by company name, project visibility, geography, and portal access. There was no human adjudication and no inter-rater check: the slices did not overlap. The label is a public activity proxy, not proof of software buying intent or of the accuracy of every citation.

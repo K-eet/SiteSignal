@@ -22,6 +22,14 @@ CODINGS = ("unknown_as_negative", "unknown_as_positive")
 BOOTSTRAP_SEED = 20261220
 BOOTSTRAP_REPLICATES = 10_000
 Z_95 = 1.959963984540054
+TIMING_FLAGS = ("P113", "P135")
+INTERPRETATION = (
+    "Hit counts are exact for the fixed lists under each label coding. Wilson intervals are "
+    "nominal under a binomial model; paired percentile bootstrap intervals resample only the "
+    "observed pool. Neither accounts for new snapshots, new tie or random draws, or search and "
+    "label errors. Random and tied baselines are single seeded realizations. In a zero-hit arm, "
+    "every nonempty bootstrap resample still has zero hits."
+)
 
 
 def read_rows(path, *schemas):
@@ -176,12 +184,7 @@ def summarize_bootstrap(values):
     }
 
 
-def benchmark(data_dir):
-    packet = index_by_packet(
-        read_rows(data_dir / "packet.csv", ("packet_id", *PACKET_FIELDS)), "packet.csv"
-    )
-    shortlists, ranked = load_shortlists(data_dir / "arm_key.csv", packet)
-    labels = load_labels(data_dir / "labels.csv", packet)
+def summarize_shortlists(shortlists, labels, *, ranked):
     methods = {arm: {"p_at_25": precision(ids, labels)} for arm, ids in shortlists.items()}
     if ranked:
         for arm, ids in shortlists.items():
@@ -205,6 +208,27 @@ def benchmark(data_dir):
     }
 
 
+def benchmark(data_dir, *, timing_flags=TIMING_FLAGS):
+    packet = index_by_packet(
+        read_rows(data_dir / "packet.csv", ("packet_id", *PACKET_FIELDS)), "packet.csv"
+    )
+    shortlists, ranked = load_shortlists(data_dir / "arm_key.csv", packet)
+    labels = load_labels(data_dir / "labels.csv", packet)
+    result = summarize_shortlists(shortlists, labels, ranked=ranked)
+    result["interpretation"] = INTERPRETATION
+
+    if timing_flags:
+        for packet_id in timing_flags:
+            if labels.get(packet_id) != "positive":
+                raise ValueError(f"Timing sensitivity requires a frozen positive label for {packet_id}")
+        no_credit = labels | dict.fromkeys(timing_flags, "negative")
+        result["timing_sensitivity"] = {
+            "recoded_as_negative": list(timing_flags),
+            **summarize_shortlists(shortlists, no_credit, ranked=ranked),
+        }
+    return result
+
+
 def interval_text(interval):
     return "n/a" if interval is None else f"[{interval[0]:.1%}, {interval[1]:.1%}]"
 
@@ -220,17 +244,17 @@ def table_row(*cells):
     return "| " + " | ".join(map(str, cells)) + " |"
 
 
-def render_markdown(result):
+def render_tables(result):
     methods = result["methods"]
     bootstrap = result["bootstrap"]
     ranked = "p_at_10" in methods["score"]
-    headings = ["Method", "Unknown in top 25", "P@25 lower (Wilson 95%)", "P@25 upper (Wilson 95%)"]
+    headings = [
+        "Method", "Unknown in top 25",
+        "P@25 lower (nominal Wilson 95%)", "P@25 upper (nominal Wilson 95%)",
+    ]
     if ranked:
         headings.extend(("P@10 lower", "P@10 upper"))
     lines = [
-        "# SiteSignal shortlist benchmark", "",
-        f"Unique labelled accounts: **{result['pool_size']}**. Lower treats unknowns as negative; "
-        "upper treats them as positive.", "",
         table_row(*headings), table_row(*(["---"] * len(headings))),
     ]
     for arm, metrics in methods.items():
@@ -240,10 +264,10 @@ def render_markdown(result):
             cells.extend(precision_cells(metrics["p_at_10"], include_interval=False))
         lines.append(table_row(*cells))
     lines.extend([
-        "", "## P@25 differences (SiteSignal minus baseline)", "",
+        "", "### P@25 differences (SiteSignal minus baseline)", "",
         f"Paired percentile bootstrap: {bootstrap['replicates']:,} replicates "
         f"(seed {bootstrap['seed']}). Resampling accounts preserves shortlist overlap.", "",
-        table_row("Baseline", "Lower difference (95% CI)", "Upper difference (95% CI)"),
+        table_row("Baseline", "Lower difference (nominal 95% CI)", "Upper difference (nominal 95% CI)"),
         table_row("---", "---", "---"),
     ])
     for arm, estimates in bootstrap["score_minus_baseline"].items():
@@ -252,11 +276,32 @@ def render_markdown(result):
             for item in (estimates[coding] for coding in CODINGS)
         ]
         lines.append(table_row(arm, *cells))
-    lines.extend([
-        "", "These intervals are conditional on the labelled shortlist pool. "
-        "The AI-made, score-blind labels measure publicly evidenced activity, not purchase intent. "
-        "See [the protocol](PROTOCOL.md) for definitions and limitations.", "",
-    ])
+    return lines
+
+
+def render_markdown(result):
+    lines = [
+        "# SiteSignal shortlist benchmark", "",
+        f"Unique labelled accounts: **{result['pool_size']}**. Lower treats unknowns as negative; "
+        "upper treats them as positive.", "",
+        result["interpretation"], "",
+        "The AI-made labels measure publicly evidenced activity, not purchase intent. "
+        "See the [protocol](PROTOCOL.md) and [labelling notes](LABELLING.md) for the reported "
+        "blinding procedure and its verification limits.", "",
+        "## As-returned labels", "",
+        *render_tables(result),
+    ]
+    if "timing_sensitivity" in result:
+        sensitivity = result["timing_sensitivity"]
+        packet_ids = ", ".join(sensitivity["recoded_as_negative"])
+        lines.extend([
+            "", "## Timing sensitivity", "",
+            f"Give no credit to {packet_ids} by treating them as negative in this analysis only. "
+            "Ranks, all shortlist slots, and the frozen CSV are unchanged. No credit is not a "
+            "finding of inactivity; see the [evidence flags](LABELLING.md#sanity-check-and-limitations).",
+            "", *render_tables(sensitivity),
+        ])
+    lines.append("")
     return "\n".join(lines)
 
 

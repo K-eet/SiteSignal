@@ -95,6 +95,7 @@
     },
     "seed": 20261220
   },
+  "interpretation": "Hit counts are exact for the fixed lists under each label coding. Wilson intervals are nominal under a binomial model; paired percentile bootstrap intervals resample only the observed pool. Neither accounts for new snapshots, new tie or random draws, or search and label errors. Random and tied baselines are single seeded realizations. In a zero-hit arm, every nonempty bootstrap resample still has zero hits.",
   "label_counts": {
     "negative": 138,
     "positive": 8,
@@ -354,5 +355,367 @@
       }
     }
   },
-  "pool_size": 149
+  "pool_size": 149,
+  "timing_sensitivity": {
+    "bootstrap": {
+      "replicates": 10000,
+      "score_minus_baseline": {
+        "accounts_size": {
+          "unknown_as_negative": {
+            "bootstrap_95": [
+              0.0,
+              0.0
+            ],
+            "difference": 0.0,
+            "valid_replicates": 10000
+          },
+          "unknown_as_positive": {
+            "bootstrap_95": [
+              -0.2,
+              0.0
+            ],
+            "difference": -0.08,
+            "valid_replicates": 10000
+          }
+        },
+        "commercial_substance": {
+          "unknown_as_negative": {
+            "bootstrap_95": [
+              -0.2608695652173913,
+              0.0
+            ],
+            "difference": -0.12,
+            "valid_replicates": 10000
+          },
+          "unknown_as_positive": {
+            "bootstrap_95": [
+              -0.3181818181818182,
+              -0.03700396825396873
+            ],
+            "difference": -0.16,
+            "valid_replicates": 10000
+          }
+        },
+        "industry_fit": {
+          "unknown_as_negative": {
+            "bootstrap_95": [
+              -0.13333333333333333,
+              0.0
+            ],
+            "difference": -0.04,
+            "valid_replicates": 10000
+          },
+          "unknown_as_positive": {
+            "bootstrap_95": [
+              -0.13333333333333333,
+              0.0
+            ],
+            "difference": -0.04,
+            "valid_replicates": 10000
+          }
+        },
+        "outstanding_charges": {
+          "unknown_as_negative": {
+            "bootstrap_95": [
+              -0.13636363636363635,
+              0.0
+            ],
+            "difference": -0.04,
+            "valid_replicates": 10000
+          },
+          "unknown_as_positive": {
+            "bootstrap_95": [
+              -0.13636363636363635,
+              0.0
+            ],
+            "difference": -0.04,
+            "valid_replicates": 10000
+          }
+        },
+        "random": {
+          "unknown_as_negative": {
+            "bootstrap_95": [
+              -0.13333333333333333,
+              0.0
+            ],
+            "difference": -0.04,
+            "valid_replicates": 10000
+          },
+          "unknown_as_positive": {
+            "bootstrap_95": [
+              -0.13333333333333333,
+              0.0
+            ],
+            "difference": -0.04,
+            "valid_replicates": 10000
+          }
+        }
+      },
+      "seed": 20261220
+    },
+    "label_counts": {
+      "negative": 140,
+      "positive": 6,
+      "unknown": 3
+    },
+    "methods": {
+      "accounts_size": {
+        "p_at_10": {
+          "total": 10,
+          "unknown": 1,
+          "unknown_as_negative": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 1,
+            "precision": 0.1,
+            "wilson_95": [
+              0.017876213095072896,
+              0.4041500267952385
+            ]
+          }
+        },
+        "p_at_25": {
+          "total": 25,
+          "unknown": 2,
+          "unknown_as_negative": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.13319225093904846
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 2,
+            "precision": 0.08,
+            "wilson_95": [
+              0.022220401284847563,
+              0.24966108950395313
+            ]
+          }
+        }
+      },
+      "commercial_substance": {
+        "p_at_10": {
+          "total": 10,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 1,
+            "precision": 0.1,
+            "wilson_95": [
+              0.017876213095072896,
+              0.4041500267952385
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 1,
+            "precision": 0.1,
+            "wilson_95": [
+              0.017876213095072896,
+              0.4041500267952385
+            ]
+          }
+        },
+        "p_at_25": {
+          "total": 25,
+          "unknown": 1,
+          "unknown_as_negative": {
+            "hits": 3,
+            "precision": 0.12,
+            "wilson_95": [
+              0.04166817150440358,
+              0.2995579392092732
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 4,
+            "precision": 0.16,
+            "wilson_95": [
+              0.0640345145667644,
+              0.3465362160717886
+            ]
+          }
+        }
+      },
+      "industry_fit": {
+        "p_at_10": {
+          "total": 10,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          }
+        },
+        "p_at_25": {
+          "total": 25,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 1,
+            "precision": 0.04,
+            "wilson_95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 1,
+            "precision": 0.04,
+            "wilson_95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          }
+        }
+      },
+      "outstanding_charges": {
+        "p_at_10": {
+          "total": 10,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          }
+        },
+        "p_at_25": {
+          "total": 25,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 1,
+            "precision": 0.04,
+            "wilson_95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 1,
+            "precision": 0.04,
+            "wilson_95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          }
+        }
+      },
+      "random": {
+        "p_at_10": {
+          "total": 10,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 1,
+            "precision": 0.1,
+            "wilson_95": [
+              0.017876213095072896,
+              0.4041500267952385
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 1,
+            "precision": 0.1,
+            "wilson_95": [
+              0.017876213095072896,
+              0.4041500267952385
+            ]
+          }
+        },
+        "p_at_25": {
+          "total": 25,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 1,
+            "precision": 0.04,
+            "wilson_95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 1,
+            "precision": 0.04,
+            "wilson_95": [
+              0.007096233501987265,
+              0.19544063736193734
+            ]
+          }
+        }
+      },
+      "score": {
+        "p_at_10": {
+          "total": 10,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.2775327998628892
+            ]
+          }
+        },
+        "p_at_25": {
+          "total": 25,
+          "unknown": 0,
+          "unknown_as_negative": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.13319225093904846
+            ]
+          },
+          "unknown_as_positive": {
+            "hits": 0,
+            "precision": 0.0,
+            "wilson_95": [
+              0.0,
+              0.13319225093904846
+            ]
+          }
+        }
+      }
+    },
+    "pool_size": 149,
+    "recoded_as_negative": [
+      "P113",
+      "P135"
+    ]
+  }
 }
