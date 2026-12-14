@@ -10,7 +10,7 @@ import pytest
 from . import broker as broker_module
 from .broker import Broker, BrokerServer, read_request
 from .launch import PINNED, ROLES, require_launch, verified_bundle
-from .reconcile import COLUMNS, coverage
+from .reconcile import COLUMNS, coverage, disposition
 from .recorder import PROFILES, SOURCES, Lookup, Recorder, Response, digest
 from .seal import Seal
 
@@ -215,6 +215,18 @@ def test_planning_mirror_requires_planning_result_structure(html, expected):
                         lambda event, _body: attempts.append(event))
     assert recorder.acquire(lookup, "fixture-session", PROMPT)[0] == expected
     assert len(attempts) == 1
+
+
+@pytest.mark.parametrize(("extra_exposed", "expected"), [(False, "tier1"), (True, "tier2")])
+def test_redundant_response_after_first_usable_retry(extra_exposed, expected):
+    attempts = [
+        {"attempt": 1, "result": "timeout", "retry": True, "exposed": False, "used": False},
+        {"attempt": 2, "result": "usable", "retry": False, "exposed": True, "used": True},
+        {"attempt": 3, "result": "usable", "retry": False, "exposed": extra_exposed, "used": False},
+    ]
+    for attempt in attempts:
+        attempt["intact"] = True
+    assert disposition({"row_ok": True, "coverage_ok": True, "groups": [{"attempts": attempts}]})[0] == expected
 
 
 def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):

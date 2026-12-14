@@ -65,22 +65,24 @@ def disposition(view):
         first = attempts[0]
         if first["result"] in ELIGIBLE:
             if (
-                len(attempts) != 2 or not first["retry"] or attempts[1]["retry"]
+                len(attempts) < 2 or not first["retry"] or attempts[1]["retry"]
                 or first["exposed"] or attempts[1]["attempt"] != 2
             ):
                 return "tier2", "missing or nonconforming retry"
             used = attempts[1]
+            extras = attempts[2:]
         else:
             used = first
             if first["retry"]:
                 return "tier2", "ineligible retry authorization"
-            if len(attempts) > 1:
-                if (
-                    len(attempts) != 2 or used["result"] not in {"usable", "empty"}
-                    or any(a["exposed"] or a["used"] for a in attempts[1:])
-                ):
-                    return "tier2", "extra evidence or nonconforming attempt"
-                harmless = True
+            extras = attempts[1:]
+        if extras:
+            if (
+                len(extras) != 1 or used["result"] not in {"usable", "empty"}
+                or extras[0]["exposed"] or extras[0]["used"] or extras[0]["retry"]
+            ):
+                return "tier2", "extra evidence or nonconforming attempt"
+            harmless = True
         if used["result"] in ELIGIBLE and not group["has_substitute"]:
             return "tier2", "exhausted source without completed substitute"
         if used["result"] == "unrecognized":
