@@ -75,6 +75,8 @@ class Seal:
     def use_body(self, stage, session, key, number):
         """Deliver the first usable body to its assigned session, audibly."""
         self._open(stage)
+        if any(value["session"] == session for _, value, _ in self._records("return", stage)):
+            raise PermissionError("session has already submitted")
         attempts = [(event, body) for _, event, body in self._records("attempt", stage)
                     if event["key"] == key and event["result"] in {"usable", "empty"}]
         if not attempts:
@@ -131,8 +133,11 @@ class Seal:
             raise ValueError("invalid stage")
         labels = self._labels(stage)
         attempts = self._records("attempt", stage)
-        uses = {(event["key"], event["attempt"]): receipt["seq"]
-                for receipt, event, _ in self._records("use", stage)}
+        submitted = {value["session"]: receipt["seq"]
+                     for receipt, value, _ in self._records("return", stage)}
+        uses = {}
+        for receipt, event, _ in self._records("use", stage):
+            uses.setdefault((event["key"], event["attempt"]), receipt["seq"])
         result = {}
         for packet_id, assignment in self._assignments(stage).items():
             groups = {}
@@ -149,8 +154,10 @@ class Seal:
                     by_key[key] = group
                 group = by_key[key]
                 used = uses.get((key, event["attempt"]))
+                returned = submitted.get(event["session"])
                 group["attempts"].append({
-                    "attempt": event["attempt"], "exposed": used is not None, "used": used is not None,
+                    "attempt": event["attempt"], "exposed": used is not None,
+                    "used": used is not None and returned is not None and used < returned,
                     "result": event["result"], "retry": event["retry"], "receipt": receipt["seq"],
                     "intact": (
                         event["attempt"] == len(group["attempts"]) + 1

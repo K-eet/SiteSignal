@@ -74,7 +74,7 @@ def seal(tmp_path):
                 PROMPT, PROFILES_DIGEST)
 
 
-def capture(seal, stage="original", missing=False, extra=False):
+def capture(seal, stage="original", missing=False, extra=False, undelivered=None):
     session = f"{stage}-fixture"
     for step, fixture in zip(SOURCES, ("web", "council", "index", "official", "officers")):
         if missing and fixture == "officers":
@@ -90,7 +90,8 @@ def capture(seal, stage="original", missing=False, extra=False):
             sink(dict(event, attempt=2), original_body)
             with pytest.raises(PermissionError):
                 seal.use_body(stage, session, lookup.key, 2)
-        assert seal.use_body(stage, session, lookup.key, 1) == body
+        if fixture != undelivered:
+            assert seal.use_body(stage, session, lookup.key, 1) == body
 
 
 def submit(seal, stage="original", label="negative", malformed=False):
@@ -161,6 +162,18 @@ def test_systemic_stop(seal):
     seal.freeze("original", proposal)
     with pytest.raises(PermissionError):
         seal.grant()
+
+
+def test_return_cannot_credit_a_body_first_delivered_later(seal):
+    capture(seal, undelivered="officers")
+    submit(seal)
+    _, event, _ = seal._records("attempt", "original")[-1]
+    with pytest.raises(PermissionError, match="already submitted"):
+        seal.use_body("original", "original-fixture", event["key"], 1)
+    seal._record("use", "original", {"key": event["key"], "attempt": 1})
+    assert seal.proposal("original")["outcomes"][ID] == [
+        "tier2", "missing first usable body consumption",
+    ]
 
 
 def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
