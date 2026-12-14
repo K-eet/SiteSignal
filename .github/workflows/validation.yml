@@ -1,0 +1,32 @@
+name: SiteSignal validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependency
+        run: python -m pip install pytest -c requirements.txt
+      - name: Test validation
+        run: python -m pytest -q validation
+      - name: Check published benchmark results
+        run: |
+          label_count="$(python -c 'from validation.benchmark import DATA_DIR, read_labels; print(len(read_labels(DATA_DIR / "labels.csv")))')"
+          if [ "$label_count" -eq 0 ]; then
+            echo "Benchmark skipped: labels.csv has only the expected header."
+          else
+            python -m validation.benchmark --check
+          fi

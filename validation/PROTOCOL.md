@@ -59,6 +59,8 @@ This amendment was issued to all labellers mid-labelling, before any join to the
 
 ## Planned reporting and limits
 
+Once labels are frozen, run `python -m validation.benchmark` from the repo root to write `validation/results.md` and `validation/results.json` offline. Commit both files with the labels. CI runs the validation tests and uses `python -m validation.benchmark --check` to verify the committed files byte for byte. CI skips the result check only while `labels.csv` contains the expected header and no rows; a partially labelled pool fails.
+
 The primary measure is hits/25 for each published shortlist. Report the observed-evidence rate with unknowns counted as negative and the upper bound with unknowns counted as positive; report unknown counts and 95% Wilson intervals for the two codings. Report paired 95% bootstrap intervals for score-minus-baseline differences over labelled pool accounts: resample accounts jointly, carrying all their arm memberships, and recompute each arm's share within each replicate under both unknown codings. Record the bootstrap seed and replicate count. These intervals are conditional on this small pool and label process; the frozen lists' bounds are descriptive and do not imply generalization.
 
 The pool is top-list selected; it is not a random sample for estimating segment-wide performance. No matched case/control panel is included, so we cannot estimate discriminatory power on comparable cases across the segment. Search indexing, geography, company naming, publicity and portal access make some developers easier to find than others. Even a verified project does not show that a company needs or will buy the software. Publish the results even if a baseline beats SiteSignal or uncertainty prevents a conclusion.
