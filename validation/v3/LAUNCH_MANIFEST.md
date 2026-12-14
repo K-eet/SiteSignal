@@ -1,6 +1,7 @@
 # V3 launch evidence
 
-**Blocked.** [PR #8's independent pass][review] covers the preregistration
+**Blocked by design, rerun not launched.** See the [closing status](STATUS.md).
+[PR #8's independent pass][review] covers the preregistration
 only. The launch artifact is not approved, actual V3 roles and handoffs are
 unfilled, and no deployed boundary is cleared. Do not generate or inspect a
 packet, use any study account in a dry run, dispatch, or label. No study
@@ -9,10 +10,12 @@ identities, V2 outcome material, or live source requests were used for fixtures.
 The machine-readable [launch manifest](launch_manifest.json) records the
 component pins and current checks. An independent approval must identify
 the immutable revision and manifest digest; the manifest cannot pin itself.
-The actual operator must verify the loaded bytes against those pins and commit
-the evidence before generation, then recheck before account-specific work and
-initial/repair dispatch. This repository does not run the sampler from the
-launch checks or provide an approval override.
+In a future implementation, the operator would have to verify the loaded
+bytes against those pins and commit the evidence before generation, then
+recheck before account-specific work and initial/repair dispatch. The inventory
+checks here exercise evidence shape and matching bytes; they do not establish
+provenance, verify an approval, or authorize launch. The authorization path
+unconditionally denies.
 
 ## Clearance and role checks (all pending)
 
@@ -45,15 +48,12 @@ and an attestation alone do not establish historical separation.
   in particular, a generic GLA dataset landing page cannot prove a planning
   lookup was completed.
 - The recorder takes a trusted single-shot transport and commits the attempt
-  before requesting any retry. The seal stores bodies, captures consumption
-  calls, validates returns privately, reconciles captures, accepts a single
-  frozen repair roster, and logs a timestamped receipt chain before release.
-  The Unix socket broker binds the trace and grant endpoints to distinct
-  kernel-authenticated service roles. Tests exercise policy, not actual
-  V3 infrastructure. The private database and trusted service process are
-  outside labeller and reviewer access; a privileged service operator can
-  bypass a SQLite trigger, so database access is not a substitute for the
-  private service boundary.
+  before requesting any retry. The synthetic seal stores fixture bodies and
+  records delivery, not independently observed inspection or use. It
+  simulates reconciliation, one frozen repair roster and a timestamped grant
+  receipt chain. It accepts only fixture identities and cannot approve a
+  return; the Unix broker's release endpoint always denies. Tests exercise
+  synthetic behavior and role routing, not an actual V3 access boundary.
 - A live research gateway is not configured or approved. In particular, this
   bundle does not yet supply a live transport and a labeller interface that
   enforce recorder-only network access, capture exposure/ordered rendering,
@@ -61,7 +61,7 @@ and an attestation alone do not establish historical separation.
   trusted observations. The fixture seal consumes this trusted metadata, not
   a claim from a labeller. Do not pass a real role through this gap. Actual
   historical clearance, service isolation, routing and allow/deny evidence
-  must be supplied at a later reviewed revision before launch. No launch
-  approval or clean role set can be inferred from the repository checks.
+  would be required before any launch. No launch approval or clean role set
+  can be inferred from the repository checks.
 
 [review]: https://github.com/K-eet/SiteSignal/pull/8#pullrequestreview-6328019498

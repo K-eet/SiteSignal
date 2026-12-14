@@ -20,8 +20,8 @@
     "official": ["official", "https://developer.example/projects", "<main itemtype=\"https://schema.org/CollectionPage\"></main>"]
   },
   "study": {
-    "clean": "compliant",
-    "unseen_extra": "tier1",
+    "clean": "fixture-clean",
+    "unseen_extra": "fixture-tier1",
     "missing_trace": "tier2",
     "malformed_row": "tier2",
     "repaired": "positive",

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 PINNED = frozenset({
     "__init__.py", "PREREGISTRATION.md", "PROMPT.md", "source_profiles.json",
     "recorder.py", "reconcile.py", "seal.py", "broker.py", "launch.py",
-    "launch_fixtures.json", "test_launch_artifact.py", "LAUNCH_MANIFEST.md",
+    "launch_fixtures.json", "test_launch_artifact.py", "LAUNCH_MANIFEST.md", "STATUS.md",
 })
 ROLES = frozenset({"key_custodian", "label_custodian", "trace_reviewer", "archive_holder",
                    "original_labellers", "repair_labellers", "handoffs", "gateway_operator"})
@@ -31,7 +31,12 @@ def verified_bundle(lock, root=ROOT):
 
 
 def require_launch(lock, loaded, reviewed_manifest_digest, committed_bytes):
-    """Require positive deployment evidence; no code here invokes the sampler."""
+    """The closed V3 project cannot authorize launch, regardless of input."""
+    raise PermissionError("fixture only: V3 launch is disabled")
+
+
+def check_manifest_evidence(lock, loaded, reviewed_manifest_digest, committed_bytes):
+    """Check synthetic evidence shape and matching bytes, not provenance or approval."""
     if (
         not reviewed_manifest_digest or digest(committed_bytes) != reviewed_manifest_digest
         or json.loads(committed_bytes) != lock
@@ -42,7 +47,10 @@ def require_launch(lock, loaded, reviewed_manifest_digest, committed_bytes):
     if set(loaded) != PINNED or {name: digest(data) for name, data in loaded.items()} != lock["pins"]:
         raise PermissionError("loaded versions do not match pins")
     checks = lock["checks"]
-    if not checks.get("fixture_run") or not checks.get("deployed_boundary_run"):
+    if any(
+        not isinstance(checks.get(name), dict) or checks[name].get("status") != "passed"
+        for name in ("fixture_run", "deployed_boundary_run")
+    ):
         raise PermissionError("required fixtures or deployed boundary checks missing")
     if checks.get("deployed_loaded_versions") != lock["pins"]:
         raise PermissionError("verified loaded versions are not recorded")

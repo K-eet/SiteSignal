@@ -1,16 +1,23 @@
-"""Private broker backing store. Never give any study role database access."""
+"""Synthetic seal and audit simulation; it cannot grant release."""
 
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
 
-from .reconcile import ACCEPTED, COLUMNS, coverage, disposition, sealed_rows
+from .reconcile import COLUMNS, FIXTURE_RETAINED, coverage, fixture_disposition, sealed_rows
 from .recorder import digest, now
 
 
-class Seal:
+class FixtureSeal:
     def __init__(self, path, original, prompt_digest, profile_digest):
+        if any(
+            not re.fullmatch(r"TEST-[0-9]+", key)
+            or not re.fullmatch(r"ZZ9[0-9]{5}", item["company_number"])
+            for key, item in original.items()
+        ):
+            raise ValueError("only synthetic fixture identities are supported")
         self.original = original
         self.prompt_digest = prompt_digest
         self.profile_digest = profile_digest
@@ -181,7 +188,7 @@ class Seal:
 
     def proposal(self, stage):
         view = self.view(stage)
-        outcomes = {key: list(disposition(row)) for key, row in view.items()}
+        outcomes = {key: list(fixture_disposition(row)) for key, row in view.items()}
         alerts = self._records("stop", "study")
         stop = alerts[0][1]["reason"] if alerts else ""
         if stage == "original" and sum(code == "tier2" for code, _ in outcomes.values()) > 50:
@@ -205,6 +212,10 @@ class Seal:
         return receipt
 
     def grant(self):
+        raise PermissionError("fixture only: label release is disabled")
+
+    def simulate_release(self):
+        """Exercise receipt ordering with synthetic rows, outside the broker API."""
         original, final = [self._records("freeze", stage) for stage in ("original", "repair")]
         if not original or not final or self._records("stop", "study"):
             raise PermissionError("sealed pending valid dispositions")
@@ -212,19 +223,19 @@ class Seal:
         final_receipt, repair, _ = final[0]
         if initial_receipt["seq"] >= final_receipt["seq"] or initial["stop"] or repair["stop"]:
             raise PermissionError("invalid disposition order or stop")
-        if self._records("grant", "study"):
+        if self._records("fixture-grant", "study"):
             raise PermissionError("release already recorded")
         rows = []
         initial_rows, repair_rows = self._labels("original"), self._labels("repair")
         for key, assignment in self.original.items():
-            if initial["outcomes"][key][0] in ACCEPTED:
+            if initial["outcomes"][key][0] in FIXTURE_RETAINED:
                 rows.append(initial_rows[key])
-            elif repair["outcomes"][key][0] in ACCEPTED:
+            elif repair["outcomes"][key][0] in FIXTURE_RETAINED:
                 rows.append(repair_rows[key])
             else:
                 row = dict.fromkeys(COLUMNS, "")
                 row.update(packet_id=key, company_number=assignment["company_number"],
                            label="unknown", rationale="unresolved protocol deviation")
                 rows.append(row)
-        receipt = self._record("grant", "study", {"original": initial_receipt, "repair": final_receipt})
+        receipt = self._record("fixture-grant", "study", {"original": initial_receipt, "repair": final_receipt})
         return {"receipt": receipt, "rows": rows}

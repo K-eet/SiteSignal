@@ -1,4 +1,4 @@
-"""Value-blind validation and the locked V3 classification matrix."""
+"""Value-blind checks for synthetic fixtures, not a return approval validator."""
 
 import csv
 import io
@@ -10,7 +10,9 @@ from .recorder import ELIGIBLE, SOURCES
 
 COLUMNS = ("packet_id", "company_number", "label", "evidence_url",
            "evidence_date", "role", "rationale", "searched_sources")
-ACCEPTED = {"compliant", "tier1"}
+USABLE = {"usable", "empty"}
+RESULTS = ELIGIBLE | USABLE | {"unrecognized"}
+FIXTURE_RETAINED = {"fixture-clean", "fixture-tier1"}
 
 
 def sealed_rows(csv_text, expected):
@@ -51,7 +53,7 @@ def sealed_rows(csv_text, expected):
     return valid
 
 
-def disposition(view):
+def fixture_disposition(view):
     if not view["row_ok"]:
         return "tier2", "row missing or malformed"
     groups = view["groups"]
@@ -60,7 +62,7 @@ def disposition(view):
     harmless = False
     for group in groups:
         attempts = group["attempts"]
-        if not attempts or any(not a["intact"] for a in attempts):
+        if not attempts or any(not a["intact"] or a["result"] not in RESULTS for a in attempts):
             return "tier2", "missing or inconsistent attempt"
         first = attempts[0]
         if first["result"] in ELIGIBLE:
@@ -78,7 +80,7 @@ def disposition(view):
             extras = attempts[1:]
         if extras:
             if (
-                len(extras) != 1 or used["result"] not in {"usable", "empty"}
+                len(extras) != 1 or used["result"] not in USABLE
                 or extras[0]["exposed"] or extras[0]["used"] or extras[0]["retry"]
             ):
                 return "tier2", "extra evidence or nonconforming attempt"
@@ -87,20 +89,20 @@ def disposition(view):
             return "tier2", "exhausted source without completed substitute"
         if used["result"] == "unrecognized":
             return "tier2", "unrecognized response"
-        if used["result"] in {"usable", "empty"} and not (used["exposed"] and used["used"]):
+        if used["result"] in USABLE and not (used["exposed"] and used["used"]):
             return "tier2", "missing first usable body consumption"
-    return ("tier1", "unused redundant response") if harmless else ("compliant", "all checks pass")
+    return ("fixture-tier1", "unused redundant response") if harmless else ("fixture-clean", "fixture checks pass")
 
 
 def coverage(groups):
-    """Check ordered source chains and effort from trusted gateway metadata."""
+    """Check synthetic chains; no model of live source applicability is provided."""
     completed = set()
     for (step, chain), lookups in groups.items():
         if step not in SOURCES or not chain or not lookups:
             return False
         sources = SOURCES[step]
         positions = [sources.index(g["source"]) for g in lookups]
-        if step == "web_planning" and positions[0] != 0:
+        if step in {"web_planning", "council_portals"} and positions != list(range(len(positions))):
             return False
         if positions != sorted(set(positions)) or not lookups[-1]["attempts"]:
             return False
@@ -109,7 +111,7 @@ def coverage(groups):
             if len(attempts) != 2 or attempts[-1]["result"] not in ELIGIBLE:
                 return False
             item["has_substitute"] = True
-        if not 0 <= lookups[-1]["matches"] <= 10 or not 0 <= lookups[-1]["opened"] <= 3:
+        if any(not 0 <= item["matches"] <= 10 or not 0 <= item["opened"] <= 3 for item in lookups):
             return False
         completed.add(step)
     return completed == set(SOURCES)

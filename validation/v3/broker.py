@@ -1,4 +1,4 @@
-"""Role-scoped audit and release interface for a dedicated Linux service UID."""
+"""Role-scoped fixture broker; it cannot release labels."""
 
 import json
 import os

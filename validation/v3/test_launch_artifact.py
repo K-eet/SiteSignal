@@ -9,10 +9,10 @@ import pytest
 
 from . import broker as broker_module
 from .broker import Broker, BrokerServer, read_request
-from .launch import PINNED, ROLES, require_launch, verified_bundle
-from .reconcile import COLUMNS, coverage, disposition
+from .launch import PINNED, ROLES, check_manifest_evidence, require_launch, verified_bundle
+from .reconcile import COLUMNS, coverage, fixture_disposition
 from .recorder import PROFILES, SOURCES, Lookup, Recorder, Response, digest
-from .seal import Seal
+from .seal import FixtureSeal
 
 
 ROOT = Path(__file__).parent
@@ -68,10 +68,10 @@ def test_acquisition(case):
 @pytest.fixture
 def seal(tmp_path):
     tmp_path.chmod(0o700)
-    return Seal(tmp_path / "seal.sqlite",
-                {ID: {"company_number": COMPANY, "session": "original-fixture",
-                      "required_chains": [(step, "primary") for step in SOURCES]}},
-                PROMPT, PROFILES_DIGEST)
+    return FixtureSeal(tmp_path / "seal.sqlite",
+                       {ID: {"company_number": COMPANY, "session": "original-fixture",
+                             "required_chains": [(step, "primary") for step in SOURCES]}},
+                       PROMPT, PROFILES_DIGEST)
 
 
 def capture(seal, stage="original", missing=False, extra=False, undelivered=None):
@@ -125,15 +125,19 @@ def test_trace_matrix_and_no_early_release(seal, case):
     original = broker.dispatch(12345, "freeze", ["original", proposal])
     with pytest.raises(PermissionError):
         broker.dispatch(12346, "grant", [])
+    with pytest.raises(PermissionError, match="pending valid dispositions"):
+        seal.simulate_release()
     if case in {"clean", "unseen_extra"}:
         final = seal.proposal("repair")
         assert final["no_repairs"]
         repair = broker.dispatch(12345, "freeze", ["repair", final])
-        released = broker.dispatch(12346, "grant", [])
+        with pytest.raises(PermissionError, match="label release is disabled"):
+            broker.dispatch(12346, "grant", [])
+        released = seal.simulate_release()
         assert released["rows"][0]["label"] == "negative"
         assert original["seq"] < repair["seq"] < released["receipt"]["seq"]
         assert original["stamp"] <= repair["stamp"] <= released["receipt"]["stamp"]
-        assert seal._records("grant", "study")[0][1] == {"original": original, "repair": repair}
+        assert seal._records("fixture-grant", "study")[0][1] == {"original": original, "repair": repair}
 
 
 @pytest.mark.parametrize("case", ("repaired", "failed_repair"))
@@ -149,7 +153,7 @@ def test_one_repair_never_reinstates_original(seal, case):
     capture(seal, "repair", missing=case == "failed_repair")
     submit(seal, "repair", label="positive")
     seal.freeze("repair", seal.proposal("repair"))
-    row = seal.grant()["rows"][0]
+    row = seal.simulate_release()["rows"][0]
     assert row["label"] == FIXTURES["study"][case]
     if case == "failed_repair":
         assert row["rationale"] == "unresolved protocol deviation"
@@ -161,7 +165,7 @@ def test_systemic_stop(seal):
     assert proposal["stop"] == "unbounded access"
     seal.freeze("original", proposal)
     with pytest.raises(PermissionError):
-        seal.grant()
+        seal.simulate_release()
 
 
 def test_return_cannot_credit_a_body_first_delivered_later(seal):
@@ -176,15 +180,63 @@ def test_return_cannot_credit_a_body_first_delivered_later(seal):
     ]
 
 
-def test_web_substitute_requires_exhausted_primary_search():
-    groups = {(step, "primary"): [
+def primary_groups():
+    return {(step, "primary"): [
         {"source": sources[0], "attempts": [{"result": "usable"}], "matches": 0, "opened": 0},
     ] for step, sources in SOURCES.items()}
+
+
+def test_web_substitute_requires_exhausted_primary_search():
+    groups = primary_groups()
     web = groups[("web_planning", "primary")]
     web[0]["source"] = "web_alt"
     assert not coverage(groups)
-    web.insert(0, {"source": "web", "attempts": [{"result": "timeout"}, {"result": "block"}]})
+    web.insert(0, {"source": "web", "attempts": [{"result": "timeout"}, {"result": "block"}],
+                   "matches": 0, "opened": 0})
     assert coverage(groups)
+
+
+def test_fixture_council_chain_rejects_skipped_sources():
+    groups = primary_groups()
+    groups[("council_portals", "primary")][0]["source"] = "gla"
+    assert not coverage(groups)
+
+
+def test_fixture_rejects_excess_effort_on_an_earlier_source():
+    groups = primary_groups()
+    web = groups[("web_planning", "primary")]
+    web[0]["source"] = "web_alt"
+    web.insert(0, {"source": "web", "attempts": [{"result": "timeout"}, {"result": "block"}],
+                   "matches": 11, "opened": 0})
+    assert not coverage(groups)
+
+
+def test_fixture_rejects_unknown_final_result():
+    attempts = [{"attempt": 1, "result": "invalid", "intact": True,
+                 "retry": False, "exposed": True, "used": True}]
+    outcome = fixture_disposition({"row_ok": True, "coverage_ok": True, "groups": [{"attempts": attempts}]})
+    assert outcome[0] == "tier2"
+
+
+def test_five_steps_do_not_make_an_incomplete_required_chain_set_pass(seal):
+    seal.original[ID]["required_chains"].append(("council_portals", "detail"))
+    capture(seal)
+    submit(seal)
+    assert seal.proposal("original")["outcomes"][ID] == [
+        "tier2", "missing required lookup or invalid search order/effort",
+    ]
+
+
+@pytest.mark.parametrize(("count", "expected"), [(50, ""), (51, "repair tolerance exceeded")])
+def test_original_repair_tolerance_boundary(tmp_path, count, expected):
+    tmp_path.chmod(0o700)
+    assignments = {f"TEST-{n:03}": {"company_number": f"ZZ9{n:05}", "session": "fixture",
+                                   "required_chains": []} for n in range(count)}
+    seal = FixtureSeal(tmp_path / "seal.sqlite", assignments, PROMPT, PROFILES_DIGEST)
+    proposal = seal.proposal("original")
+    assert len(proposal["outcomes"]) == count
+    assert {result[0] for result in proposal["outcomes"].values()} == {"tier2"}
+    assert proposal["stop"] == expected
 
 
 @pytest.mark.parametrize(("html", "expected"), [
@@ -227,7 +279,7 @@ def test_planning_mirror_requires_planning_result_structure(html, expected):
     assert len(attempts) == 1
 
 
-@pytest.mark.parametrize(("extra_exposed", "expected"), [(False, "tier1"), (True, "tier2")])
+@pytest.mark.parametrize(("extra_exposed", "expected"), [(False, "fixture-tier1"), (True, "tier2")])
 def test_redundant_response_after_first_usable_retry(extra_exposed, expected):
     attempts = [
         {"attempt": 1, "result": "timeout", "retry": True, "exposed": False, "used": False},
@@ -236,7 +288,9 @@ def test_redundant_response_after_first_usable_retry(extra_exposed, expected):
     ]
     for attempt in attempts:
         attempt["intact"] = True
-    assert disposition({"row_ok": True, "coverage_ok": True, "groups": [{"attempts": attempts}]})[0] == expected
+    assert fixture_disposition(
+        {"row_ok": True, "coverage_ok": True, "groups": [{"attempts": attempts}]}
+    )[0] == expected
 
 
 def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
@@ -293,25 +347,98 @@ def test_broker_request_deadline_does_not_reset_between_reads(monkeypatch):
     assert timeouts == [10, 4]
 
 
-def test_bundle_pins_and_fail_closed_launch():
+@pytest.fixture
+def candidate_manifest():
     loaded = {name: (ROOT / name).read_bytes() for name in PINNED}
     lock = {"pins": {name: digest(data) for name, data in loaded.items()},
-            "approvals": {"preregistration": "fixture review", "launch_artifact": None},
-            "roles": dict.fromkeys(ROLES),
-            "checks": {"fixture_run": "fixture pass", "deployed_boundary_run": None}}
+            "state": "ready",
+            "approvals": dict.fromkeys(("preregistration", "launch_artifact"), "fixture reference"),
+            "roles": {role: dict.fromkeys(("assignment", "context_provenance",
+                                         "historical_access_evidence", "attestation", "allow_deny_test"),
+                                        "fixture reference") for role in ROLES},
+            "checks": {"fixture_run": {"status": "passed"}, "deployed_boundary_run": {"status": "passed"}}}
+    lock["checks"]["deployed_loaded_versions"] = dict(lock["pins"])
+    return lock, loaded
+
+
+def test_bundle_pins_and_fail_closed_launch(candidate_manifest):
+    lock, loaded = candidate_manifest
     assert verified_bundle(lock) == loaded
     assert digest(loaded["source_profiles.json"]) == Recorder(None, None).loaded_digest
     with pytest.raises(PermissionError, match="digest mismatch"):
         verified_bundle(dict(lock, pins=dict(lock["pins"], **{"PROMPT.md": "wrong"})))
     committed = json.dumps(lock).encode()
-    with pytest.raises(PermissionError, match="approvals"):
+    check_manifest_evidence(lock, loaded, digest(committed), committed)
+    with pytest.raises(PermissionError, match="launch is disabled"):
         require_launch(lock, loaded, digest(committed), committed)
+
+
+def test_failed_evidence_and_placeholder_approvals_cannot_authorize(candidate_manifest):
+    lock, loaded = candidate_manifest
+    lock["checks"].update(fixture_run={"status": "failed"}, deployed_boundary_run={"status": "failed"})
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="launch is disabled"):
+        require_launch(lock, loaded, digest(committed), committed)
+
+
+def test_candidate_missing_approval_or_clearance(candidate_manifest):
+    lock, loaded = candidate_manifest
+    lock["approvals"]["launch_artifact"] = None
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="approvals"):
+        check_manifest_evidence(lock, loaded, digest(committed), committed)
     lock["approvals"]["launch_artifact"] = "fixture review"
-    lock["checks"]["deployed_boundary_run"] = "fixture boundary"
+    lock["checks"]["deployed_loaded_versions"] = None
     committed = json.dumps(lock).encode()
     with pytest.raises(PermissionError, match="not recorded"):
-        require_launch(lock, loaded, digest(committed), committed)
+        check_manifest_evidence(lock, loaded, digest(committed), committed)
     lock["checks"]["deployed_loaded_versions"] = lock["pins"]
+    lock["roles"]["handoffs"] = None
     committed = json.dumps(lock).encode()
     with pytest.raises(PermissionError, match="clearance"):
-        require_launch(lock, loaded, digest(committed), committed)
+        check_manifest_evidence(lock, loaded, digest(committed), committed)
+
+
+def test_candidate_checks_manifest_digest(candidate_manifest):
+    lock, loaded = candidate_manifest
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="manifest is not pinned"):
+        check_manifest_evidence(lock, loaded, digest(b"different bytes"), committed)
+
+
+def test_candidate_checks_loaded_bytes(candidate_manifest):
+    lock, loaded = candidate_manifest
+    committed = json.dumps(lock).encode()
+    loaded["PROMPT.md"] += b"changed"
+    with pytest.raises(PermissionError, match="loaded versions"):
+        check_manifest_evidence(lock, loaded, digest(committed), committed)
+
+
+@pytest.mark.parametrize("name", ("fixture_run", "deployed_boundary_run"))
+@pytest.mark.parametrize("evidence", (None, {"status": "failed"}))
+def test_candidate_requires_passing_evidence(candidate_manifest, name, evidence):
+    lock, loaded = candidate_manifest
+    lock["checks"][name] = evidence
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="checks missing"):
+        check_manifest_evidence(lock, loaded, digest(committed), committed)
+
+
+def test_candidate_checks_ready_state(candidate_manifest):
+    lock, loaded = candidate_manifest
+    lock["state"] = "blocked"
+    committed = json.dumps(lock).encode()
+    with pytest.raises(PermissionError, match="does not declare readiness"):
+        check_manifest_evidence(lock, loaded, digest(committed), committed)
+
+
+def test_bundle_fails_when_a_pinned_file_cannot_be_loaded(tmp_path, candidate_manifest):
+    lock, _ = candidate_manifest
+    with pytest.raises(FileNotFoundError):
+        verified_bundle(lock, tmp_path)
+
+
+def test_fixture_seal_rejects_non_fixture_identity(tmp_path):
+    with pytest.raises(ValueError, match="only synthetic"):
+        FixtureSeal(tmp_path / "seal.sqlite", {"NONFIXTURE": {"company_number": "NOT-A-FIXTURE"}},
+                    PROMPT, PROFILES_DIGEST)
