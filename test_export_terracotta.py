@@ -120,6 +120,46 @@ def test_export_rejects_malformed_csv_without_touching_destination(
     assert output.read_bytes() == b"original export"
 
 
+@pytest.mark.parametrize(
+    "published_path",
+    [config.TOP_CSV, config.CHART_PNG, config.SCORED_CSV, config.MANIFEST_PATH],
+)
+def test_export_cannot_overwrite_published_symlink_targets(
+    tmp_path, monkeypatch, capsys, published_path
+):
+    monkeypatch.chdir(tmp_path)
+    manifest = Path(config.MANIFEST_PATH)
+    generation = manifest.parent / "generations" / "test"
+    generation.mkdir(parents=True)
+    artifacts = {
+        key: {"path": str(generation.relative_to(manifest.parent) / Path(path).name)}
+        for key, path in (
+            ("top_csv", config.TOP_CSV),
+            ("chart_png", config.CHART_PNG),
+            ("scored_csv", config.SCORED_CSV),
+        )
+    }
+    manifest.write_text(json.dumps({"artifacts": artifacts}), encoding="utf-8")
+    (generation / Path(config.TOP_CSV).name).write_text(
+        HEADER + "00000012,Example Ltd,1,93.5,1\n", encoding="utf-8"
+    )
+    published = Path(published_path)
+    original = manifest.read_bytes() if published == manifest else b"published data"
+    if published == manifest:
+        manifest.unlink()
+    target = tmp_path / "external-artifact"
+    target.write_bytes(original)
+    published.symlink_to(target)
+
+    with pytest.raises(SystemExit) as raised:
+        main([str(target)])
+
+    assert raised.value.code == 1
+    assert "output must not overwrite" in capsys.readouterr().err
+    assert published.is_symlink()
+    assert target.read_bytes() == original
+
+
 def test_export_accepts_quoted_csv_fields_and_additional_named_columns(tmp_path):
     ranked = tmp_path / "top.csv"
     ranked.write_text(

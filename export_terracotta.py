@@ -78,11 +78,14 @@ def main(argv=None):
         ranked_csv = args.ranked_csv or published_csv
         output_dir = Path(config.OUTPUT_DIR).resolve()
         destination = args.output.resolve()
-        published_inputs = {Path(path).resolve() for path in paths.values()}
+        inputs = (
+            manifest_path, ranked_csv, Path(config.TOP_CSV), Path(config.CHART_PNG),
+            Path(config.SCORED_CSV), *(Path(path) for path in paths.values()),
+        )
         if (
             destination.is_relative_to(output_dir)
             or args.output.parent.resolve().is_relative_to(output_dir)
-            or destination in published_inputs | {manifest_path.resolve(), ranked_csv.resolve()}
+            or destination in {path.resolve() for path in inputs}
         ):
             raise ValueError("output must not overwrite an input or be inside the published output directory")
         payload = build_export(ranked_csv)
