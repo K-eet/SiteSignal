@@ -1,39 +1,40 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2026-12-13",
-  "scored_as_of": "2026-12-13",
-  "source_file": "BasicCompanyDataAsOneFile-2026-12-13.zip",
-  "source_url": "https://download.companieshouse.gov.uk/BasicCompanyDataAsOneFile-2026-12-13.zip",
-  "source_sha256": "02c12b60cb45662e64b2ccf553238d5c006148082630f1c60fd77ac850a5ab26",
-  "source_etag": "\"eb1bc47314f517905c4fa73a74dd3bdf-59\"",
-  "source_size_bytes": 493139254,
-  "refreshed_at": "2026-12-14T04:59:13Z",
+  "snapshot_date": "2026-12-15",
+  "scored_as_of": "2026-12-15",
+  "source_file": "BasicCompanyDataAsOneFile-2026-12-15.zip",
+  "source_url": "https://download.companieshouse.gov.uk/BasicCompanyDataAsOneFile-2026-12-15.zip",
+  "source_sha256": "3e9b9e8c651c5891193e8b43a8b6f650aae287f340e66a1bde94692fdd60f4be",
+  "source_etag": "\"667a0c9e474608f13316ff5649a51821-59\"",
+  "source_size_bytes": 493405772,
+  "refreshed_at": "2026-12-16T02:32:27Z",
   "counts": {
-    "companies_scanned": 5696486,
+    "companies_scanned": 5699542,
     "bad_rows_skipped": 3,
-    "segment_companies": 157249,
-    "scored_companies": 157249,
+    "segment_companies": 157340,
+    "scored_companies": 157340,
     "undated_skipped": 0,
-    "groups_collapsed": 19915,
-    "accounts_ranked": 137334,
-    "distinct_scores": 803
+    "exact_duplicates_dropped": 0,
+    "groups_collapsed": 19933,
+    "accounts_ranked": 137407,
+    "distinct_scores": 800
   },
-  "generation": "2026-12-13-02c12b60",
+  "generation": "2026-12-15-3e9b9e8c",
   "artifacts": {
     "scored_csv": {
-      "path": "generations/2026-12-13-02c12b60/scored_segment.csv.gz",
-      "sha256": "a1c87a3b320aa02567822253035a6dd05f34b0b1dbea046789c9773f9ad7ab8f",
-      "size_bytes": 6110908
+      "path": "generations/2026-12-15-3e9b9e8c/scored_segment.csv.gz",
+      "sha256": "fe80ffc73c0fc930259073d9f57f23e7fbe755dccbf20db9838b0549482b5819",
+      "size_bytes": 6116165
     },
     "top_csv": {
-      "path": "generations/2026-12-13-02c12b60/top_25.csv",
-      "sha256": "ed335287aaa6ad12cef0953aeecb652a844b512a67fc6625abbbdd08a2fe1498",
+      "path": "generations/2026-12-15-3e9b9e8c/top_25.csv",
+      "sha256": "641b9c43dd1007459433f3ffb576a7a4774c415dbd03e007a658b27fd9fb9cf1",
       "size_bytes": 9734
     },
     "chart_png": {
-      "path": "generations/2026-12-13-02c12b60/segment_age.png",
-      "sha256": "cb2e9d7ae98d4e8d1096e5694f35a424ff1e3a67f5feec20ac0c7c5d1c5a002e",
-      "size_bytes": 65491
+      "path": "generations/2026-12-15-3e9b9e8c/segment_age.png",
+      "sha256": "0d3278ecae86c96859aae185ff2d0e5ffdb6219dfb0ea942d388079f41b03935",
+      "size_bytes": 65647
     }
   }
 }
