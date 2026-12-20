@@ -6,11 +6,12 @@ import socket
 import socketserver
 import struct
 from time import monotonic
+from types import MappingProxyType
 
 
 OPERATIONS = {
     "trace_reviewer": {"view", "proposal", "freeze"},
-    "label_custodian": {"grant"},
+    "label_custodian": frozenset(),
 }
 MAX_REQUEST = 1024 * 1024
 REQUEST_TIMEOUT = 10
@@ -39,15 +40,18 @@ def read_request(connection):
 
 class Broker:
     def __init__(self, seal, accounts):
+        accounts = dict(accounts)
         if set(accounts) != set(OPERATIONS) or len(set(accounts.values())) != len(accounts):
             raise ValueError("each broker role needs a distinct OS principal")
         if any(type(uid) is not int or uid <= 0 or uid == os.geteuid() for uid in accounts.values()):
             raise ValueError("broker roles must not be root or the service principal")
-        self.roles = {uid: role for role, uid in accounts.items()}
+        self._roles = MappingProxyType({uid: role for role, uid in accounts.items()})
         self.seal = seal
 
     def dispatch(self, uid, operation, args):
-        if operation not in OPERATIONS.get(self.roles.get(uid), set()):
+        if operation == "grant":
+            raise PermissionError("fixture only: label release is disabled")
+        if operation not in OPERATIONS.get(self._roles.get(uid), ()):
             raise PermissionError("operation denied")
         if operation == "freeze":
             return self.seal.freeze(*args)
@@ -55,7 +59,7 @@ class Broker:
             return self.seal.view(*args)
         if operation == "proposal":
             return self.seal.proposal(*args)
-        return self.seal.grant(*args)
+        raise PermissionError("operation denied")
 
 
 class BrokerHandler(socketserver.StreamRequestHandler):
@@ -67,6 +71,8 @@ class BrokerHandler(socketserver.StreamRequestHandler):
             request = json.loads(read_request(self.request))
             if set(request) != {"operation", "args"} or not isinstance(request["args"], list):
                 raise ValueError("invalid request")
+            if request["operation"] == "grant":
+                raise PermissionError("fixture only: label release is disabled")
             response = {"ok": True, "result": self.server.broker.dispatch(uid, **request)}
         except (PermissionError, ValueError, TypeError, OSError):
             response = {"ok": False}

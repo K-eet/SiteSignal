@@ -6,6 +6,10 @@ It cannot authorize a launch or approve or release study returns. No V3
 packet was generated, no study-account dry run was performed, and no V3
 labelling began, as reported by the project team.
 
+The [preregistered rerun](PREREGISTRATION.md) would have reused the exact V2
+pool of 491 accounts to re-ask the same fixed top-of-list comparison. It would
+not have been a fresh-account replication.
+
 Before any packet could be generated under this design, a separate effort
 would need all of the following:
 

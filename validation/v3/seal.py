@@ -4,21 +4,41 @@ import json
 import os
 import re
 import sqlite3
+from dataclasses import dataclass, replace
 from pathlib import Path
+from types import MappingProxyType
 
 from .reconcile import COLUMNS, FIXTURE_RETAINED, coverage, fixture_disposition, sealed_rows
 from .recorder import digest, now
 
 
+@dataclass(frozen=True)
+class Assignment:
+    company_number: str
+    session: str
+    required_chains: tuple[tuple[str, str], ...]
+
+
 class FixtureSeal:
     def __init__(self, path, original, prompt_digest, profile_digest):
+        assignments = {
+            key: Assignment(item["company_number"], item["session"],
+                            tuple((step, chain) for step, chain in item["required_chains"]))
+            for key, item in original.items()
+        }
         if any(
             not re.fullmatch(r"TEST-[0-9]+", key)
-            or not re.fullmatch(r"ZZ9[0-9]{5}", item["company_number"])
-            for key, item in original.items()
+            or not re.fullmatch(r"ZZ9[0-9]{5}", item.company_number)
+            for key, item in assignments.items()
         ):
             raise ValueError("only synthetic fixture identities are supported")
-        self.original = original
+        if any(
+            not isinstance(item.session, str)
+            or any(not isinstance(part, str) for pair in item.required_chains for part in pair)
+            for item in assignments.values()
+        ):
+            raise ValueError("invalid fixture assignment")
+        self._original = MappingProxyType(assignments)
         self.prompt_digest = prompt_digest
         self.profile_digest = profile_digest
         path = Path(path)
@@ -74,7 +94,7 @@ class FixtureSeal:
             self._open(stage)
             packet_id = event["lookup"]["packet_id"]
             assignment = self._assignments(stage).get(packet_id)
-            if not assignment or assignment["session"] != event["session"]:
+            if not assignment or assignment.session != event["session"]:
                 raise PermissionError("wrong assignment")
             self._record("attempt", stage, dict(event, chain=chain, matches=matches, opened=opened), body)
         return append
@@ -96,8 +116,8 @@ class FixtureSeal:
 
     def submit(self, stage, session, csv_text):
         self._open(stage)
-        expected = {key: v["company_number"] for key, v in self._assignments(stage).items()
-                    if v["session"] == session}
+        expected = {key: v.company_number for key, v in self._assignments(stage).items()
+                    if v.session == session}
         if not expected:
             raise PermissionError("wrong session")
         if any(value["session"] == session for _, value, _ in self._records("return", stage)):
@@ -113,22 +133,24 @@ class FixtureSeal:
         original = self._records("freeze", "original")
         if not original or original[0][1]["stop"]:
             return []
-        return [key for key in self.original if original[0][1]["outcomes"][key][0] == "tier2"]
+        return [key for key in self._original if original[0][1]["outcomes"][key][0] == "tier2"]
 
     def assign_repairs(self, assignments):
+        assignments = dict(assignments)
         self._open("repair")
         if self._records("assign", "repair") or list(assignments) != self._repair_ids():
             raise PermissionError("not the frozen repair roster")
-        original_sessions = {item["session"] for item in self.original.values()}
-        if any(not session or session in original_sessions for session in assignments.values()):
+        original_sessions = {item.session for item in self._original.values()}
+        if any(not isinstance(session, str) or not session or session in original_sessions
+               for session in assignments.values()):
             raise PermissionError("repair sessions must be fresh")
         self._record("assign", "repair", assignments)
 
     def _assignments(self, stage):
         if stage == "original":
-            return self.original
+            return self._original
         records = self._records("assign", "repair")
-        return {key: dict(self.original[key], session=session)
+        return {key: replace(self._original[key], session=session)
                 for key, session in records[0][1].items()} if records else {}
 
     def _labels(self, stage):
@@ -168,7 +190,7 @@ class FixtureSeal:
                     "result": event["result"], "retry": event["retry"], "receipt": receipt["seq"],
                     "intact": (
                         event["attempt"] == len(group["attempts"]) + 1
-                        and event["session"] == assignment["session"]
+                        and event["session"] == assignment.session
                         and event["prompt_digest"] == self.prompt_digest
                         and event["profile_digest"] == self.profile_digest
                         and event["body_digest"] == (digest(body) if body is not None else None)
@@ -177,7 +199,7 @@ class FixtureSeal:
                     ),
                 })
             coverage_ok = (
-                set(groups) == {tuple(pair) for pair in assignment["required_chains"]}
+                set(groups) == set(assignment.required_chains)
                 and coverage(groups)
             )
             result[packet_id] = {
@@ -204,11 +226,12 @@ class FixtureSeal:
             not self._records("freeze", "original") or set(self._assignments(stage)) != set(self._repair_ids())
         ):
             raise PermissionError("repair roster mismatch")
-        if submitted != self.proposal(stage):
+        expected = self.proposal(stage)
+        if submitted != expected:
             raise PermissionError("incomplete or mismatched dispositions")
-        receipt = self._record("freeze", stage, submitted)
-        if submitted["stop"]:
-            self.stop(submitted["stop"])
+        receipt = self._record("freeze", stage, expected)
+        if expected["stop"]:
+            self.stop(expected["stop"])
         return receipt
 
     def grant(self):
@@ -227,14 +250,14 @@ class FixtureSeal:
             raise PermissionError("release already recorded")
         rows = []
         initial_rows, repair_rows = self._labels("original"), self._labels("repair")
-        for key, assignment in self.original.items():
+        for key, assignment in self._original.items():
             if initial["outcomes"][key][0] in FIXTURE_RETAINED:
                 rows.append(initial_rows[key])
             elif repair["outcomes"][key][0] in FIXTURE_RETAINED:
                 rows.append(repair_rows[key])
             else:
                 row = dict.fromkeys(COLUMNS, "")
-                row.update(packet_id=key, company_number=assignment["company_number"],
+                row.update(packet_id=key, company_number=assignment.company_number,
                            label="unknown", rationale="unresolved protocol deviation")
                 rows.append(row)
         receipt = self._record("fixture-grant", "study", {"original": initial_receipt, "repair": final_receipt})

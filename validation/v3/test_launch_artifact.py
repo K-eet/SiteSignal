@@ -66,12 +66,19 @@ def test_acquisition(case):
 
 
 @pytest.fixture
-def seal(tmp_path):
+def make_seal(tmp_path):
     tmp_path.chmod(0o700)
-    return FixtureSeal(tmp_path / "seal.sqlite",
-                       {ID: {"company_number": COMPANY, "session": "original-fixture",
-                             "required_chains": [(step, "primary") for step in SOURCES]}},
-                       PROMPT, PROFILES_DIGEST)
+    return lambda assignments: FixtureSeal(tmp_path / "seal.sqlite", assignments, PROMPT, PROFILES_DIGEST)
+
+
+def fixture_assignments():
+    return {ID: {"company_number": COMPANY, "session": "original-fixture",
+                 "required_chains": [[step, "primary"] for step in SOURCES]}}
+
+
+@pytest.fixture
+def seal(make_seal):
+    return make_seal(fixture_assignments())
 
 
 def capture(seal, stage="original", missing=False, extra=False, undelivered=None):
@@ -104,6 +111,60 @@ def submit(seal, stage="original", label="negative", malformed=False):
                      "developer" if label == "positive" else "",
                      "private outcome text", "fixture sources"])
     seal.submit(stage, f"{stage}-fixture", buffer.getvalue())
+
+
+def test_broker_denies_grant_without_calling_backend():
+    class Backend:
+        def grant(self):
+            pytest.fail("broker called backend grant")
+
+    broker = Broker(Backend(), {"trace_reviewer": 12345, "label_custodian": 12346})
+    with pytest.raises(PermissionError, match="label release is disabled"):
+        broker.dispatch(12346, "grant", [])
+
+
+def test_broker_snapshots_role_assignments(seal):
+    accounts = {"trace_reviewer": 12345, "label_custodian": 12346}
+    broker = Broker(seal, accounts)
+    accounts["trace_reviewer"] = 12347
+    assert broker.dispatch(12345, "view", ["original"]) == seal.view("original")
+    with pytest.raises(PermissionError, match="operation denied"):
+        broker.dispatch(12347, "view", ["original"])
+
+
+def test_fixture_simulation_uses_only_frozen_assignments(make_seal):
+    assignments = fixture_assignments()
+    seal = make_seal(assignments)
+    assignments[ID]["company_number"] = "NOT-A-FIXTURE"
+    assignments[ID]["session"] = "different-fixture"
+    assignments[ID]["required_chains"][0][1] = "different-chain"
+    assignments["TEST-002"] = assignments.pop(ID)
+    capture(seal)
+    submit(seal)
+    proposal = seal.proposal("original")
+    assert proposal["outcomes"][ID][0] == "fixture-clean"
+    seal.freeze("original", proposal)
+    proposal["outcomes"][ID][0] = "tier2"
+    seal.freeze("repair", seal.proposal("repair"))
+    assert [(row["packet_id"], row["company_number"]) for row in seal.simulate_release()["rows"]] == [
+        (ID, COMPANY),
+    ]
+
+
+def test_recorder_snapshots_dynamic_hosts():
+    source, url, body = body_fixture("council")
+    allowed = {"register.example"}
+    hosts = {(ID, source): allowed}
+    recorder = Recorder(lambda *_args, **_kw: Response(200, "text/html", body),
+                        lambda *_args: None, hosts)
+    allowed.clear()
+    allowed.add("other.example")
+    hosts.clear()
+    lookup = Lookup(ID, "council_portals", source, "search", url)
+    assert recorder.acquire(lookup, "fixture-session", PROMPT) == ("usable", body)
+    other = Lookup(ID, "council_portals", source, "search", url.replace("register.example", "other.example"))
+    with pytest.raises(PermissionError, match="outside locked research surface"):
+        recorder.acquire(other, "fixture-session", PROMPT)
 
 
 @pytest.mark.parametrize("case", ("clean", "unseen_extra", "missing_trace", "malformed_row"))
@@ -147,7 +208,9 @@ def test_one_repair_never_reinstates_original(seal, case):
     seal.freeze("original", seal.proposal("original"))
     with pytest.raises(PermissionError):
         seal.assign_repairs({ID: "original-fixture"})
-    seal.assign_repairs({ID: "repair-fixture"})
+    roster = {ID: "repair-fixture"}
+    seal.assign_repairs(roster)
+    roster[ID] = "different-fixture"
     with pytest.raises(PermissionError):
         seal.assign_repairs({ID: "second-repair"})
     capture(seal, "repair", missing=case == "failed_repair")
@@ -218,8 +281,10 @@ def test_fixture_rejects_unknown_final_result():
     assert outcome[0] == "tier2"
 
 
-def test_five_steps_do_not_make_an_incomplete_required_chain_set_pass(seal):
-    seal.original[ID]["required_chains"].append(("council_portals", "detail"))
+def test_five_steps_do_not_make_an_incomplete_required_chain_set_pass(make_seal):
+    assignments = fixture_assignments()
+    assignments[ID]["required_chains"].append(("council_portals", "detail"))
+    seal = make_seal(assignments)
     capture(seal)
     submit(seal)
     assert seal.proposal("original")["outcomes"][ID] == [
@@ -311,6 +376,7 @@ def test_peer_identity_cannot_be_supplied_in_request(tmp_path, seal):
 @pytest.mark.parametrize(("payload", "expected"), [
     (b'{"operation":"view","args":["original"]}', {"ok": True, "result": ["view", ["original"]]}),
     (b'{"operation":"view"', {"ok": False}),
+    (b'{"operation":"grant","args":[]}', {"ok": False}),
 ])
 def test_broker_accepts_complete_json_at_write_side_eof(tmp_path, seal, monkeypatch, payload, expected):
     path = str(tmp_path / "broker.sock")
@@ -438,7 +504,24 @@ def test_bundle_fails_when_a_pinned_file_cannot_be_loaded(tmp_path, candidate_ma
         verified_bundle(lock, tmp_path)
 
 
+def test_bundle_checks_a_snapshot_of_the_pins(candidate_manifest, monkeypatch):
+    lock, loaded = candidate_manifest
+
+    def read_bytes(path):
+        lock["pins"]["PROMPT.md"] = digest(b"changed")
+        return loaded[path.name]
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    assert verified_bundle(lock) == loaded
+
+
 def test_fixture_seal_rejects_non_fixture_identity(tmp_path):
     with pytest.raises(ValueError, match="only synthetic"):
-        FixtureSeal(tmp_path / "seal.sqlite", {"NONFIXTURE": {"company_number": "NOT-A-FIXTURE"}},
+        FixtureSeal(tmp_path / "seal.sqlite", {"NONFIXTURE": dict(fixture_assignments()[ID],
+                                                               company_number="NOT-A-FIXTURE")},
                     PROMPT, PROFILES_DIGEST)
+
+
+def test_fixture_seal_denies_direct_grant(seal):
+    with pytest.raises(PermissionError, match="label release is disabled"):
+        seal.grant()

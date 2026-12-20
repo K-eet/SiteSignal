@@ -129,16 +129,16 @@ class Recorder:
     def __init__(self, fetch, append, dynamic_hosts=None, profile_path=PROFILES):
         self.fetch = fetch
         self.append = append
-        self.dynamic_hosts = dynamic_hosts or {}
+        self._dynamic_hosts = {key: frozenset(hosts) for key, hosts in (dynamic_hosts or {}).items()}
         raw = profile_path.read_bytes()
-        self.profiles = json.loads(raw)
+        self._profiles = json.loads(raw)
         self.loaded_digest = digest(raw)
         self.seen = set()
 
     def acquire(self, lookup, session, prompt_digest):
-        profile = self.profiles[lookup.source]
+        profile = self._profiles[lookup.source]
         url = urlsplit(lookup.url)
-        hosts = profile["hosts"] or self.dynamic_hosts.get((lookup.packet_id, lookup.source), ())
+        hosts = profile["hosts"] or self._dynamic_hosts.get((lookup.packet_id, lookup.source), ())
         path = profile.get("detail_path", profile["path"]) if lookup.kind == "detail" else profile["path"]
         if url.hostname not in hosts or not re.fullmatch(path, url.path):
             raise PermissionError("lookup outside locked research surface")
