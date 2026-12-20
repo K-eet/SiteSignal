@@ -1,0 +1,48 @@
+{
+  "state": "blocked",
+  "base_commit": "22d939584833b5a0e287229d2da451c6614e5cb4",
+  "approvals": {
+    "preregistration": "https://github.com/K-eet/SiteSignal/pull/8#pullrequestreview-6328019498",
+    "launch_artifact": null
+  },
+  "runtime": "Python 3.12.16",
+  "checks": {
+    "fixture_run": {
+      "status": "passed",
+      "command": "python -m pytest -q",
+      "result": "278 passed in 62.23s (0:01:02)",
+      "v3_cases": 59,
+      "input_scope": "synthetic only"
+    },
+    "benchmark": "Benchmark results match.",
+    "fixture_loaded_profile_sha256": "4e7a9eb04eb4f581d7fcc55fc9f2935f67065ed2e5fef18dac2ef58d7c92301d",
+    "deployed_loaded_versions": null,
+    "deployed_boundary_run": null
+  },
+  "roles": {
+    "key_custodian": null,
+    "label_custodian": null,
+    "trace_reviewer": null,
+    "archive_holder": null,
+    "original_labellers": null,
+    "repair_labellers": null,
+    "handoffs": null,
+    "gateway_operator": null
+  },
+  "pins": {
+    "LAUNCH_MANIFEST.md": "9ff025414d4afec73755ddd30235665bf8e3c2fc824e40c0a2481ec5ed38cbfe",
+    "PREREGISTRATION.md": "a78cdc8ed63f1171c52e5dbbf7427a4025754fe519a436ff3e5c66ae965fbf08",
+    "PROMPT.md": "85510a52f67e4bb419ea5ffa985ac98a4028aea59eb917d266fac1df9c592f4c",
+    "STATUS.md": "b7b5bb0337eacf90164a9731a6d524f9debb8b6f6fa83abae2f23dbe5cc484eb",
+    "__init__.py": "68350ee3c33218c90c9273d8307738b60c85e453b765a726ca38545ea754c283",
+    "broker.py": "7601bb10d9597b4527cd8dea236a131405b98f676840e5d774a8b2db9190e513",
+    "check_fixture_mutations.py": "b6f989de89bc17d2c3320f32fa0860195773ad132d39487d261dd8291070db3a",
+    "launch.py": "970ef21fc162925343b93ff7711f62ee2e901d3958c02dffc0da35660f4315b7",
+    "launch_fixtures.json": "b5e5a40a456362590e20efa14b300da1408d557dd1181adfc9491c212f58ee79",
+    "reconcile.py": "987f2fc8e0ec6bd00ad875dba2cba0b0f7d27ccdd034b37bfd6f4d75acf54d37",
+    "recorder.py": "fd6834bed846a7d5e381a52bec8437a058d4a6628609bafd6cab33fcccba768f",
+    "seal.py": "64532b650bfcf9abeec9cebe1a873cac81f05bec2dbc8ea438675aacf12872f0",
+    "source_profiles.json": "4e7a9eb04eb4f581d7fcc55fc9f2935f67065ed2e5fef18dac2ef58d7c92301d",
+    "test_launch_artifact.py": "d7797ced09d1a7f9e1f7e19135bbcbe7779ff4a901bfdd50fbb73981819651e9"
+  }
+}

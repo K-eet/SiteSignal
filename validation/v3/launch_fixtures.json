@@ -1,0 +1,32 @@
+{
+  "acquisition": [
+    {"case": "transport", "first": "transport", "second": "officers", "result": "usable", "requests": 2},
+    {"case": "timeout", "first": "timeout", "second": "officers", "result": "usable", "requests": 2},
+    {"case": "HTTP 200 block", "first": "captcha", "second": "web", "result": "usable", "requests": 2},
+    {"case": "missing capability", "first": "unsupported", "second": "council", "result": "usable", "requests": 2},
+    {"case": "valid empty", "first": "empty", "result": "empty", "requests": 1},
+    {"case": "local parser error", "first": "officers", "result": "usable", "requests": 1},
+    {"case": "unfamiliar HTTP 200", "first": "shell", "result": "unrecognized", "requests": 1}
+  ],
+  "bodies": {
+    "officers": ["officers", "https://find-and-update.company-information.service.gov.uk/company/ZZ900001/officers", "<ul id=\"active-officers-list\"></ul>"],
+    "captcha": ["web", "https://www.bing.com/search?q=synthetic", "<form id=\"b_captcha\"></form>"],
+    "web": ["web", "https://www.bing.com/search?q=synthetic", "<ol id=\"b_results\"></ol>"],
+    "unsupported": ["council", "https://register.example/online-applications/search.do", "This service does not support applicant-name or application-reference searches"],
+    "council": ["council", "https://register.example/online-applications/search.do", "<main id=\"searchresults\"></main>"],
+    "empty": ["council", "https://register.example/online-applications/search.do", "Your search returned no results"],
+    "shell": ["officers", "https://find-and-update.company-information.service.gov.uk/company/ZZ900001/officers", "<main>Unexpected shell</main>"],
+    "index": ["index", "https://www.theconstructionindex.co.uk/search", "<ul class=\"search-results\"></ul>"],
+    "official": ["official", "https://developer.example/projects", "<main itemtype=\"https://schema.org/CollectionPage\"></main>"]
+  },
+  "study": {
+    "clean": "fixture-clean",
+    "unseen_extra": "fixture-tier1",
+    "missing_trace": "tier2",
+    "malformed_row": "tier2",
+    "repaired": "positive",
+    "failed_repair": "unknown",
+    "stop": "deny",
+    "early_release": "deny"
+  }
+}
